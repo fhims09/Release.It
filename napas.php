@@ -40,7 +40,7 @@ require 'includes/header.php';
     <div class="efek-aura-napas" id="auraNapas" aria-hidden="true"></div>
     <div class="riak-lingkaran riak-1" aria-hidden="true"></div>
     <div class="riak-lingkaran riak-2" aria-hidden="true"></div>
-    
+
     <div id="lingkaran" class="lingkaran" role="timer" aria-live="polite">
       <div class="lingkaran-konten">
         <span id="aba" class="aba-teks">Siap?</span>

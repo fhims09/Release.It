@@ -84,29 +84,17 @@ function init_komunitas_db($pdo) {
     $cekPost = $pdo->query("SELECT COUNT(*) FROM komunitas_post")->fetchColumn();
     if ($cekPost == 0) {
         $stPost = $pdo->prepare("INSERT INTO komunitas_post (id_topik, id_pengguna, nama_pengirim, is_anonim, judul, isi, reaksi_peluk, reaksi_semangat, reaksi_relate, created_at) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)");
-        
-        $stPost->execute([
-            1,
-            'Sobat Teduh',
-            1,
-            'Selamat datang di Ruang Komunitas Release.It',
-            'Ruang ini hadir untuk kita saling mendengarkan tanpa prasangka. Kamu boleh bercerita memakai akunmu atau sepenuhnya anonim. Tidak ada cerita yang terlalu sepele atau tidak berharga. Bila hari ini terasa berat, tarik napas sejenak, kamu aman di sini.',
-            12,
-            18,
-            9,
-            date('Y-m-d H:i:s', strtotime('-2 hours'))
-        ]);
 
         $stPost->execute([
-            2,
-            'Pejuang Skripsi',
             1,
-            'Hari ini rasanya ingin menyerah dengan bab 4',
-            'Sudah revisi ketiga kalinya dan dosen pembimbing belum memberi kepastian. Rasanya lelah sekali melihat teman-teman lain sudah seminar hasil. Tapi tadi sore aku paksakan jalan kaki sebentar dan minum teh hangat. Satu hari demi satu hari dulu.',
-            15,
-            14,
-            21,
-            date('Y-m-d H:i:s', strtotime('-45 minutes'))
+            'Contoh dari Tim Release.It',
+            0,
+            'Selamat datang di Ruang Komunitas Release.It',
+            'Contoh sambutan ini ditulis oleh tim Release.It untuk memperkenalkan komunitas. Kamu dapat berbagi cerita dengan nama akun atau tetap anonim.',
+            0,
+            0,
+            0,
+            date('Y-m-d H:i:s', strtotime('-2 hours'))
         ]);
     }
 }
@@ -127,6 +115,22 @@ function buat_alias_anonim() {
     $sifat = $kataSifat[array_rand($kataSifat)];
     $kode = substr(bin2hex(random_bytes(2)), 0, 3);
     return $depan . ' ' . $sifat . ' #' . strtoupper($kode);
+}
+
+function nama_alias_valid($nama) {
+    $nama = trim(preg_replace('/\s+/', ' ', $nama));
+    if ($nama === '' || mb_strlen($nama) > 40) return false;
+    $reserved = ['admin','administrator','moderator','tim release.it','release.it','kemenkes'];
+    return !in_array(mb_strtolower($nama), $reserved, true);
+}
+
+function teks_berisiko($teks) {
+    $kata = ['bunuh diri','mengakhiri hidup','mati aja','ingin mati','pengen mati','tidak mau hidup','gak mau hidup','nggak mau hidup','menyakiti diri','bunuh diri'];
+    $teks = mb_strtolower($teks);
+    foreach ($kata as $k) {
+        if (mb_strpos($teks, $k) !== false) return true;
+    }
+    return false;
 }
 
 // Format waktu relatif yang ramah bahasa Indonesia

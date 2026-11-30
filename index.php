@@ -15,9 +15,9 @@ require 'includes/header.php';
     <p class="deskripsi-curhat">
       <?php $aiAktif = is_file(__DIR__ . '/config/ai.php') && !empty((require __DIR__ . '/config/ai.php')['api_key']); ?>
       <?php if ($aiAktif): ?>
-        Rilis adalah pendengar berbasis AI, bukan psikolog. Percakapan ini tidak disimpan di server Release.It, namun diteruskan ke penyedia AI untuk menyusun tanggapan yang hangat. Jangan mencantumkan nama lengkap, alamat, atau data privat lainnya.
+        Rilis adalah pendengar berbasis AI, bukan psikolog. Isi percakapan tidak disimpan di server Release.It, tetapi diteruskan ke penyedia AI untuk menyusun tanggapan yang hangat. Topik dan pilihan video terakhir disimpan sementara di sesi agar rekomendasi tetap relevan dan tidak sering berulang. Jangan mencantumkan nama lengkap, alamat, atau data privat lainnya.
       <?php else: ?>
-        Percakapan ini bersifat sementara dan tidak disimpan di mana pun. Rilis adalah teman virtual yang hadir untuk menemanimu melepaskan penat tanpa penghakiman.
+        Isi percakapan tidak disimpan. Topik dan pilihan video terakhir disimpan sementara di sesi agar rekomendasi tetap relevan dan tidak sering berulang. Rilis adalah teman virtual yang hadir untuk menemanimu melepaskan penat tanpa penghakiman.
       <?php endif; ?>
     </p>
   </div>

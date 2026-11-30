@@ -1,0 +1,37 @@
+.aksi-moderasi-post {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.aksi-moderasi-post .inline {
+  display: inline;
+}
+
+.lencana-anon,
+.lencana-anggota,
+.mini-lencana {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.78em;
+}
+
+.bantuan-komunitas {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 196, 119, 0.12);
+  border: 1px solid rgba(255, 196, 119, 0.28);
+}
+
+.paginasi-komunitas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 24px 0;
+  color: #dbeafe;
+}

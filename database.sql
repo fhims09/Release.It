@@ -131,9 +131,13 @@ CREATE TABLE IF NOT EXISTS komunitas_post (
   reaksi_peluk INT DEFAULT 0,
   reaksi_semangat INT DEFAULT 0,
   reaksi_relate INT DEFAULT 0,
+  status ENUM('publik','tersembunyi') DEFAULT 'publik',
+  is_example TINYINT(1) DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_topik (id_topik),
   INDEX idx_waktu (created_at),
+  INDEX idx_status_waktu (status, created_at),
+  INDEX idx_status_topik_waktu (status, id_topik, created_at),
   FOREIGN KEY (id_topik) REFERENCES komunitas_topik(id) ON DELETE CASCADE,
   FOREIGN KEY (id_pengguna) REFERENCES pengguna(id) ON DELETE SET NULL
 );
@@ -160,6 +164,19 @@ CREATE TABLE IF NOT EXISTS komunitas_reaksi (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_reaksi (id_post, tipe, kunci_sesi),
   FOREIGN KEY (id_post) REFERENCES komunitas_post(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS komunitas_laporan (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  id_post INT NOT NULL,
+  id_pengguna INT NULL,
+  kunci_sesi VARCHAR(64) NOT NULL,
+  alasan VARCHAR(500) NOT NULL,
+  status ENUM('baru','ditinjau','selesai') DEFAULT 'baru',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_laporan (id_post, kunci_sesi),
+  FOREIGN KEY (id_post) REFERENCES komunitas_post(id) ON DELETE CASCADE,
+  FOREIGN KEY (id_pengguna) REFERENCES pengguna(id) ON DELETE SET NULL
 );
 
 INSERT INTO komunitas_topik (nama, slug, deskripsi, urutan) VALUES

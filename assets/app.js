@@ -24,7 +24,7 @@ function tampilToast(pesan, jenis = 'info') {
 
   const toast = document.createElement('div');
   toast.className = `toast-item toast-${jenis}`;
-  
+
   let ikon = 'ℹ️';
   if (jenis === 'sukses') ikon = '✨';
   if (jenis === 'salah') ikon = '⚠️';
@@ -332,6 +332,34 @@ const ZenAudio = (() => {
    3. HEADER, MOBILE MENU & SCROLL PROGRESS
    ========================================================== */
 document.addEventListener('DOMContentLoaded', () => {
+  const videoLatar = document.querySelector('.background-bintang-jatuh');
+  if (videoLatar) {
+    const sumberVideo = videoLatar.querySelector('source[data-src]');
+    const hematGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hematData = navigator.connection && navigator.connection.saveData;
+
+    if (sumberVideo && !hematGerak && !hematData) {
+      sumberVideo.src = sumberVideo.dataset.src;
+      videoLatar.load();
+      const mulaiVideo = () => {
+        videoLatar.play().catch(error => {
+          if (error.name !== 'AbortError') {
+            console.warn('Pemutaran video latar gagal; halaman tetap memakai latar statis.', error);
+          }
+        });
+      };
+      mulaiVideo();
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          videoLatar.pause();
+        } else if (videoLatar.currentSrc) {
+          mulaiVideo();
+        }
+      });
+    }
+  }
+
   // Indikator Progres Scroll
   const scrollBar = document.getElementById('scrollProgress');
   if (scrollBar) {
@@ -500,7 +528,7 @@ if (chat) {
   function tambah(teks, dari, lampiran, saran) {
     const d = document.createElement('div');
     d.className = 'pesan ' + dari;
-    
+
     // Bubble teks
     const p = document.createElement('p');
     p.textContent = teks;
@@ -609,6 +637,9 @@ if (chat) {
         bantuan.hidden = false;
         bantuan.scrollIntoView({ behavior: 'smooth' });
       }
+      if (d.popup && window.tampilPopupVideo) {
+        setTimeout(() => window.tampilPopupVideo(d.popup), 1100);
+      }
       if (suaraChatAktif) {
         ZenAudio.playSoftChime();
       }
@@ -654,12 +685,23 @@ if (chat) {
 
   // Tombol Hapus / Mulai Ulang Chat
   if (btnHapusChat) {
-    btnHapusChat.addEventListener('click', () => {
-      if (confirm('Mulai ulang percakapan dengan Rilis dari awal?')) {
+    btnHapusChat.addEventListener('click', async () => {
+      if (!confirm('Mulai ulang percakapan dengan Rilis dari awal?')) return;
+      try {
+        const response = await fetch('chat.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF': csrf },
+          body: JSON.stringify({ reset_popup: true })
+        });
+        if (!response.ok) throw new Error('Reset gagal.');
+        const hasil = await response.json();
+        if (!hasil.reset) throw new Error('Respons reset tidak valid.');
         chat.innerHTML = '';
         riwayat.length = 0;
         tambah('Hai, aku Rilis. Di sini kamu boleh cerita apa saja tanpa dinilai. Hari ini rasanya bagaimana?', 'bot');
         tampilToast('Sesi curhat berhasil disegarkan ✨', 'sukses');
+      } catch (e) {
+        tampilToast('Sesi belum berhasil dimulai ulang. Coba lagi sebentar ya.', 'salah');
       }
     });
   }
@@ -1005,7 +1047,7 @@ document.addEventListener('DOMContentLoaded', () => {
   buttonsPeluk.forEach(btnP => {
     const id = btnP.dataset.id;
     const angkaEl = btnP.querySelector('.angka-peluk');
-    
+
     // Ambil data reaksi lokal
     const disimpan = localStorage.getItem(`peluk_dinding_${id}`);
     if (disimpan) {

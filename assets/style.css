@@ -9,7 +9,7 @@
   --bg-kartu: #141C2B;
   --bg-kartu-hover: #1A2538;
   --bg-input: #0D131E;
-  
+
   --garis: rgba(255, 255, 255, 0.08);
   --garis-terang: rgba(96, 165, 250, 0.25);
   --garis-fokus: #60A5FA;
@@ -52,7 +52,7 @@ body {
   color: var(--teks);
   font: 400 16px/1.65 var(--font-isi);
   background-color: var(--bg-dasar);
-  background-image: 
+  background-image:
     radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.12) 0%, transparent 50%),
     radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.05) 0%, transparent 40%),
     radial-gradient(circle at 15% 70%, rgba(245, 158, 11, 0.04) 0%, transparent 45%);
@@ -62,9 +62,26 @@ body {
 }
 
 body.napas {
-  background-image: 
+  background-image:
     radial-gradient(circle at 50% 25%, rgba(59, 130, 246, 0.15) 0%, transparent 55%),
     radial-gradient(circle at 50% 75%, rgba(16, 185, 129, 0.08) 0%, transparent 45%);
+}
+
+.background-bintang-jatuh {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.36;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .background-bintang-jatuh {
+    display: none;
+  }
 }
 
 h1, h2, h3 {
@@ -2514,6 +2531,78 @@ body.mode-zen-aktif .hero-napas.zen-fokus {
   overflow-x: auto;
 }
 
+.admin-search,
+form.baris {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.5rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(96, 165, 250, 0.16);
+  border-radius: 16px;
+  background:
+    radial-gradient(100% 160% at 0% 0%, rgba(59, 130, 246, 0.12), transparent 58%),
+    linear-gradient(135deg, rgba(20, 28, 43, 0.94), rgba(15, 22, 34, 0.92));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+
+.admin-search-field {
+  position: relative;
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+}
+
+.admin-search-icon {
+  position: absolute;
+  left: 1rem;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  pointer-events: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.admin-search-field input[type="search"],
+form.baris input[name="q"] {
+  flex: 1 1 280px;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0.65rem 1rem 0.65rem 2.85rem;
+  border-color: rgba(148, 163, 184, 0.2);
+  border-radius: 11px;
+  background: rgba(9, 13, 20, 0.78);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+form.baris input[name="q"] {
+  padding-left: 1rem;
+}
+
+.admin-search select,
+form.baris select {
+  flex: 0 1 190px;
+  width: auto;
+  min-width: 150px;
+  height: 46px;
+  border-color: rgba(148, 163, 184, 0.2);
+  border-radius: 11px;
+  background-color: rgba(9, 13, 20, 0.78);
+}
+
+.admin-search > .tombol,
+form.baris > .tombol {
+  min-height: 46px;
+  white-space: nowrap;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -2595,12 +2684,12 @@ th {
   body {
     font-size: 15px;
   }
-  
+
   .atas-wadah {
     padding: 0.75rem 1.1rem;
     position: relative;
   }
-  
+
   .btn-menu-toggle {
     display: flex;
   }
@@ -2688,6 +2777,30 @@ th {
   .baris-kendali-post {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .admin-search,
+  form.baris {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    padding: 0.75rem;
+  }
+
+  .admin-search-field,
+  form.baris input[name="q"] {
+    grid-column: 1 / -1;
+  }
+
+  .admin-search select,
+  form.baris select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-search > .tombol,
+  form.baris > .tombol {
+    width: 100%;
   }
 
   .form-cari-komunitas {

@@ -1,5 +1,5 @@
-<?php 
-$base = $base ?? ''; 
+<?php
+$base = $base ?? '';
 $halamanSekarang = basename($_SERVER['PHP_SELF'] ?? '');
 $userNav = function_exists('pengguna_aktif') ? pengguna_aktif() : null;
 ?>
@@ -13,9 +13,24 @@ $userNav = function_exists('pengguna_aktif') ? pengguna_aktif() : null;
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= $base ?>assets/style.css">
+<link rel="stylesheet" href="<?= $base ?>assets/style.css?v=20261130-global-bg-hd">
+<?php if ($base === '' && $halamanSekarang === 'index.php'): ?>
+<link rel="stylesheet" href="<?= $base ?>assets/topik.css?v=10-larger-popup">
+<?php endif; ?>
+<?php if (($halamanSekarang ?? '') === 'komunitas.php'): ?>
+<link rel="stylesheet" href="<?= $base ?>assets/komunitas.css?v=2-pagination">
+<?php endif; ?>
 </head>
 <body class="<?= e($kelas ?? ($base ? 'admin' : '')) ?>">
+<?php
+$hematData = false;
+if (!empty($_SERVER['HTTP_SAVE_DATA']) && strtolower((string)$_SERVER['HTTP_SAVE_DATA']) === 'on') $hematData = true;
+?>
+<?php if (!$hematData): ?>
+<video class="background-bintang-jatuh" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1">
+  <source data-src="<?= e($base) ?>assets/background_bintang_jatuh.mp4" type="video/mp4">
+</video>
+<?php endif; ?>
 <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
 
 <header class="atas">
@@ -59,7 +74,7 @@ $userNav = function_exists('pengguna_aktif') ? pengguna_aktif() : null;
         <a href="komunitas.php" class="<?= $halamanSekarang === 'komunitas.php' ? 'aktif' : '' ?>" <?= $halamanSekarang === 'komunitas.php' ? 'aria-current="page"' : '' ?>>
           <span class="nav-ikon" aria-hidden="true">👥</span> Komunitas
         </a>
-        
+
         <div class="nav-user-item">
           <?php if ($userNav): ?>
             <a href="komunitas.php" class="nav-user-badge aktif-user" title="Masuk sebagai <?= e($userNav['nama']) ?>">
@@ -77,6 +92,7 @@ $userNav = function_exists('pengguna_aktif') ? pengguna_aktif() : null;
         <a href="index.php" class="<?= $halamanSekarang === 'index.php' ? 'aktif' : '' ?>">Konten</a>
         <a href="bot.php" class="<?= $halamanSekarang === 'bot.php' ? 'aktif' : '' ?>">Respons bot</a>
         <a href="pesan.php" class="<?= $halamanSekarang === 'pesan.php' ? 'aktif' : '' ?>">Moderasi pesan</a>
+        <a href="komunitas.php" class="<?= $halamanSekarang === 'komunitas.php' ? 'aktif' : '' ?>">Komunitas</a>
         <a href="password.php" class="<?= $halamanSekarang === 'password.php' ? 'aktif' : '' ?>">Ganti password</a>
         <a href="logout.php">Keluar</a>
       <?php endif; ?>
@@ -96,7 +112,7 @@ $userNav = function_exists('pengguna_aktif') ? pengguna_aktif() : null;
       <button type="button" class="btn-tutup-modal" id="btnTutupAmbience" aria-label="Tutup pemutar suara">&times;</button>
     </div>
     <p class="ambience-desc">Bunyi alami yang disintesis di browsermu untuk meredakan kecemasan dan menemani saat membaca atau menulis.</p>
-    
+
     <div class="ambience-options">
       <button type="button" class="ambience-chip aktif" data-sound="rain">
         <span class="chip-icon">🌧️</span>

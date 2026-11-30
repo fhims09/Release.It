@@ -72,7 +72,7 @@ require 'includes/header.php';
     <form method="post" class="form form-dinding" id="formDinding">
       <?= csrf_field() ?>
       <div class="jebakan" aria-hidden="true"><label>Jangan diisi<input name="website" tabindex="-1" autocomplete="off"></label></div>
-      
+
       <div class="grup-input">
         <label for="isi">Kalimat Penguat Semangat</label>
         <textarea id="isi" name="isi" rows="3" maxlength="300" placeholder="Tuliskan kata-kata yang ingin kamu dengar saat harimu berat..." required><?= e($_POST['isi'] ?? '') ?></textarea>

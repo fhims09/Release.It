@@ -59,7 +59,7 @@ require 'includes/header.php';
 
       <div class="status-pesanku-bar">
         <span>Kode: <strong class="kode"><?= e($kode) ?></strong></span>
-        <span>Status Kurasi: 
+        <span>Status Kurasi:
           <?php if ($data['status'] === 'disetujui'): ?>
             <span class="badge-status-pesan hijau">✓ Tayang di Dinding</span>
           <?php elseif ($data['status'] === 'pending'): ?>

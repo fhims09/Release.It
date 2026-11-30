@@ -18,10 +18,16 @@ require '../includes/header.php';
 <section>
   <h1>Respons chatbot</h1>
   <p>Rilis memilih balasan dari kata kunci pesan pengguna. Kata kunci <strong>*</strong> dipakai sebagai balasan cadangan.</p>
-  <form method="get" class="baris">
-    <input name="q" placeholder="Cari kata kunci atau balasan" value="<?= e($q) ?>">
-    <button class="tombol kecil">Cari</button>
-    <a class="tombol kecil" href="bot_form.php">Tambah respons</a>
+  <form method="get" class="admin-search">
+    <label class="admin-search-field">
+      <svg class="admin-search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="10.8" cy="10.8" r="6.8"></circle>
+        <path d="m16 16 4.2 4.2"></path>
+      </svg>
+      <input type="search" name="q" aria-label="Cari kata kunci atau balasan" placeholder="Cari kata kunci atau balasan" value="<?= e($q) ?>">
+    </label>
+    <button class="tombol kecil" type="submit">Cari</button>
+    <a class="tombol kecil sekunder" href="bot_form.php">Tambah respons</a>
   </form>
   <div class="gulir"><table>
     <tr><th>Kata kunci</th><th>Balasan</th><th>Mood</th><th>Aksi</th></tr>

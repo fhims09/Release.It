@@ -6,3 +6,8 @@ $s = $pdo->prepare("SELECT password FROM admin WHERE username = ?");
 $s->execute([$_SESSION['admin']]);
 $h = $s->fetchColumn();
 $pwDefault = $h && password_verify('password', $h);
+
+if ($pwDefault && basename($_SERVER['SCRIPT_FILENAME'] ?? '') !== 'password.php') {
+    header('Location: password.php?wajib=1');
+    exit;
+}

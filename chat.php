@@ -1,8 +1,16 @@
 <?php
 require 'config/koneksi.php';
+require_once __DIR__ . '/includes/topik.php';
+$popup = null;
 header('Content-Type: application/json; charset=utf-8');
 
-function balas($data, $kode = 200) { http_response_code($kode); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; }
+function balas($data, $kode = 200) {
+    global $popup;
+    if ($popup && $kode === 200) $data['popup'] = $popup;
+    http_response_code($kode);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 // ---------- Fungsi AI ----------
 function sistem_ai() {
@@ -80,6 +88,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals($_SESSION['csrf'] ?? '
     balas(['balasan' => 'Permintaan tidak valid. Muat ulang halaman.'], 400);
 }
 $in = json_decode(file_get_contents('php://input'), true);
+if (is_array($in) && !empty($in['reset_popup'])) {
+    unset($_SESSION['tp_video_riwayat'], $_SESSION['tp_video_terakhir'], $_SESSION['tp_chat_popup_count']);
+    balas(['reset' => true]);
+}
 $pesan = trim($in['pesan'] ?? '');
 if ($pesan === '' || mb_strlen($pesan) > 1000) balas(['balasan' => 'Pesanmu kosong atau terlalu panjang. Coba ringkas sedikit ya.'], 400);
 $t = mb_strtolower($pesan);
@@ -151,9 +163,11 @@ if (!empty($ai['api_key'])) {
     if ($jawab !== null) {
         $krisis = false;
         if (stripos($jawab, '[KRISIS]') !== false) { $krisis = true; $jawab = trim(str_ireplace('[KRISIS]', '', $jawab)); }
+        else $popup = proses_popup_setelah_jeda($pesan);
         balas(['balasan' => $jawab, 'krisis' => $krisis,
             'konten' => (!$krisis && mt_rand(1, 100) <= 40) ? $konten : '',
             'saran'  => (!$krisis && mt_rand(1, 100) <= 35) ? $saran : []]);
     }
 }
+$popup = proses_popup_setelah_jeda($pesan);
 balas(['balasan' => $r['balasan'], 'konten' => $konten, 'saran' => $saran]);

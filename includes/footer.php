@@ -17,6 +17,12 @@
     </div>
   </div>
 </footer>
-<script src="<?= $base ?>assets/app.js"></script>
+<script src="<?= $base ?>assets/app.js?v=20261130-global-bg-hd"></script>
+<?php if ($base === '' && ($halamanSekarang ?? basename($_SERVER['PHP_SELF'] ?? '')) === 'index.php'): ?>
+<script src="<?= $base ?>assets/topik.js?v=9-centered-plus"></script>
+<?php endif; ?>
+<?php if (($halamanSekarang ?? basename($_SERVER['PHP_SELF'] ?? '')) === 'komunitas.php'): ?>
+<script src="<?= $base ?>assets/komunitas.js"></script>
+<?php endif; ?>
 </body>
 </html>
