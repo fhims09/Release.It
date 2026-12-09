@@ -21,9 +21,11 @@
 .bantuan-komunitas {
   margin-top: 12px;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(255, 196, 119, 0.12);
-  border: 1px solid rgba(255, 196, 119, 0.28);
+  border: 1px solid rgba(218, 183, 128, 0.17);
+  border-left: 3px solid #D4A96F;
+  border-radius: 8px;
+  color: #C0C2B5;
+  background: rgba(218, 183, 128, 0.055);
 }
 
 .paginasi-komunitas {

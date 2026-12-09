@@ -13,12 +13,12 @@ $userNav = function_exists('pengguna_aktif') ? pengguna_aktif() : null;
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= $base ?>assets/style.css?v=20261130-global-bg-hd">
+<link rel="stylesheet" href="<?= $base ?>assets/style.css?v=20261209-quiet-room">
 <?php if ($base === '' && $halamanSekarang === 'index.php'): ?>
-<link rel="stylesheet" href="<?= $base ?>assets/topik.css?v=10-larger-popup">
+<link rel="stylesheet" href="<?= $base ?>assets/topik.css?v=11-quiet-room">
 <?php endif; ?>
 <?php if (($halamanSekarang ?? '') === 'komunitas.php'): ?>
-<link rel="stylesheet" href="<?= $base ?>assets/komunitas.css?v=2-pagination">
+<link rel="stylesheet" href="<?= $base ?>assets/komunitas.css?v=3-quiet-room">
 <?php endif; ?>
 </head>
 <body class="<?= e($kelas ?? ($base ? 'admin' : '')) ?>">
@@ -63,16 +63,16 @@ if (!empty($_SERVER['HTTP_SAVE_DATA']) && strtolower((string)$_SERVER['HTTP_SAVE
     <nav id="navUtama" aria-label="Navigasi Utama">
       <?php if ($base === ''): ?>
         <a href="index.php" class="<?= $halamanSekarang === 'index.php' ? 'aktif' : '' ?>" <?= $halamanSekarang === 'index.php' ? 'aria-current="page"' : '' ?>>
-          <span class="nav-ikon" aria-hidden="true">💬</span> Curhat
+          Curhat
         </a>
         <a href="napas.php" class="<?= $halamanSekarang === 'napas.php' ? 'aktif' : '' ?>" <?= $halamanSekarang === 'napas.php' ? 'aria-current="page"' : '' ?>>
-          <span class="nav-ikon" aria-hidden="true">🍃</span> Napas
+          Napas
         </a>
         <a href="dinding.php" class="<?= $halamanSekarang === 'dinding.php' ? 'aktif' : '' ?>" <?= $halamanSekarang === 'dinding.php' ? 'aria-current="page"' : '' ?>>
-          <span class="nav-ikon" aria-hidden="true">✨</span> Dinding Harapan
+          Dinding Harapan
         </a>
         <a href="komunitas.php" class="<?= $halamanSekarang === 'komunitas.php' ? 'aktif' : '' ?>" <?= $halamanSekarang === 'komunitas.php' ? 'aria-current="page"' : '' ?>>
-          <span class="nav-ikon" aria-hidden="true">👥</span> Komunitas
+          Komunitas
         </a>
 
         <div class="nav-user-item">
