@@ -14,7 +14,13 @@ $urut = $_GET['urut'] ?? 'terbaru';
 $halaman = max(1, (int)($_GET['halaman'] ?? 1));
 $perHalaman = 20;
 
-$semuaTopik = $pdo->query("SELECT t.*, (SELECT COUNT(*) FROM komunitas_post WHERE id_topik = t.id) AS jumlah_post FROM komunitas_topik t ORDER BY t.urutan ASC")->fetchAll();
+$semuaTopik = $pdo->query("SELECT t.*, (SELECT COUNT(*) FROM komunitas_post WHERE id_topik = t.id AND status = 'publik') AS jumlah_post FROM komunitas_topik t ORDER BY t.urutan ASC")->fetchAll();
+$topikAktif = null;
+if ($slugTopik !== '') {
+    foreach ($semuaTopik as $tItem) {
+        if ($tItem['slug'] === $slugTopik) { $topikAktif = $tItem; break; }
+    }
+}
 
 $kondisi = ["p.status = 'publik'"];
 $params = [];
@@ -61,7 +67,7 @@ $daftarPost = $st->fetchAll();
 
 $reaksiPerPost = [];
 $balasanPerPost = [];
-$kunciSesi = hash('sha256', session_id() . ($_SERVER['REMOTE_ADDR'] ?? 'local'));
+$kunciSesi = kunci_sesi_klien();
 if ($daftarPost) {
     $idPost = array_map('intval', array_column($daftarPost, 'id'));
     $placeholderPost = implode(',', array_fill(0, count($idPost), '?'));
@@ -96,13 +102,14 @@ if (isset($_GET['error'])) {
     elseif ($_GET['error'] === 'login_kosong') $pesanError = 'Silakan isi username dan kata sandi.';
     elseif ($_GET['error'] === 'login_terkunci') $pesanError = 'Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.';
     elseif ($_GET['error'] === 'password_pendek') $pesanError = 'Kata sandi minimal 8 karakter.';
-    elseif ($_GET['error'] === 'username_tidak_valid') $pesanError = 'Username tidak valid.';
+    elseif ($_GET['error'] === 'username_tidak_valid') $pesanError = 'Username tidak valid (minimal 3 karakter huruf kecil, angka, underscore).';
     elseif ($_GET['error'] === 'nama_tidak_valid') $pesanError = 'Nama panggilan 2 sampai 50 karakter.';
     elseif ($_GET['error'] === 'username_sudah_dipakai') $pesanError = 'Username ini sudah digunakan.';
     elseif ($_GET['error'] === 'kirim_terlalu_banyak') $pesanError = 'Batas kirim cerita sudah tercapai. Istirahat sejenak ya.';
     elseif ($_GET['error'] === 'balas_terlalu_banyak') $pesanError = 'Batas 30 balasan per jam sudah tercapai.';
     elseif ($_GET['error'] === 'masuk_untuk_mengelola') $pesanError = 'Masuk ke akun dulu untuk mengubah atau menghapus cerita.';
     elseif ($_GET['error'] === 'tidak_diizinkan') $pesanError = 'Cerita itu tidak dapat kamu kelola.';
+    elseif ($_GET['error'] === 'isi_edit_tidak_valid') $pesanError = 'Judul 3-150 karakter dan isi 5-2500 karakter.';
     else $pesanError = 'Permintaan tidak dapat diproses. Silakan coba lagi.';
 }
 
@@ -123,7 +130,7 @@ require 'includes/header.php';
   <div class="kartu kartu-status-user">
     <div class="status-user-info">
       <?php if ($userAktif): ?>
-        <div class="user-badge-lingkaran anggota" aria-hidden="true">👤</div>
+        <div class="user-badge-lingkaran anggota" aria-hidden="true"><?= ui_ikon('user') ?></div>
         <div>
           <div class="label-status">Status Masuk</div>
           <div class="nama-user-aktif">
@@ -134,7 +141,7 @@ require 'includes/header.php';
           <p class="keterangan-status">Kamu terhubung dengan akunmu. Saat membagikan cerita atau membalas, kamu tetap bisa memilih opsi anonim.</p>
         </div>
       <?php else: ?>
-        <div class="user-badge-lingkaran anonim" aria-hidden="true">🎭</div>
+        <div class="user-badge-lingkaran anonim" aria-hidden="true"><?= ui_ikon('shield') ?></div>
         <div>
           <div class="label-status">Status Partisipasi</div>
           <div class="nama-user-aktif">
@@ -148,7 +155,7 @@ require 'includes/header.php';
 
     <div class="status-user-aksi">
       <button type="button" class="tombol" id="btnBukaTulis" aria-expanded="false" aria-controls="kotakTulisPost">
-        ✏️ Tulis Cerita
+        <?= ui_ikon('edit') ?> Tulis Cerita
       </button>
       <?php if ($userAktif): ?>
         <form action="komunitas_aksi.php" method="post" class="inline">
@@ -171,16 +178,18 @@ require 'includes/header.php';
     <div class="info salah" role="alert"><?= e($pesanError) ?></div>
   <?php endif; ?>
 
-  <!-- Formulir Tulis Cerita Baru (Bisa dilipat / dibuka) -->
+  <!-- Formulir Tulis Cerita Baru -->
   <div id="kotakTulisPost" class="kotak-tulis-post" hidden>
     <div class="kartu form-post-kartu">
       <div class="form-post-header">
         <h2>Bagikan Cerita di Komunitas</h2>
-        <button type="button" class="tombol-tutup-form" id="btnTutupTulis" aria-label="Tutup formulir">✕</button>
+        <button type="button" class="tombol-tutup-form" id="btnTutupTulis" aria-label="Tutup formulir">
+          <?= ui_ikon('x') ?>
+        </button>
       </div>
       <p class="form-post-petunjuk">Postingan dapat dilaporkan dan ditinjau moderator. Hindari menyebut nama asli orang lain atau informasi sensitif.</p>
 
-      <form action="komunitas_aksi.php" method="post" class="form form-komunitas">
+      <form action="komunitas_aksi.php" method="post" class="form form-komunitas" id="formPostBaru">
         <?= csrf_field() ?>
         <input type="hidden" name="aksi" value="post_baru">
         <div class="jebakan" aria-hidden="true"><label>Jangan diisi<input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -190,7 +199,7 @@ require 'includes/header.php';
           <select id="post_topik" name="id_topik" required>
             <option value="">Pilih topik yang sesuai</option>
             <?php foreach ($semuaTopik as $topik): ?>
-              <option value="<?= $topik['id'] ?>" <?= $slugTopik === $topik['slug'] ? 'selected' : '' ?>>
+              <option value="<?= (int)$topik['id'] ?>" <?= $slugTopik === $topik['slug'] ? 'selected' : '' ?>>
                 <?= e($topik['nama']) ?>
               </option>
             <?php endforeach; ?>
@@ -199,17 +208,17 @@ require 'includes/header.php';
 
         <div class="grup-input">
           <label for="post_judul">Judul Cerita</label>
-          <input type="text" id="post_judul" name="judul" maxlength="150" placeholder="Ringkasan singkat apa yang kamu rasakan..." required>
+          <input type="text" id="post_judul" name="judul" minlength="3" maxlength="150" placeholder="Ringkasan singkat apa yang kamu rasakan..." required>
         </div>
 
         <div class="grup-input">
           <label for="post_isi">Isi Cerita / Keluh Kesah</label>
-          <textarea id="post_isi" name="isi" rows="5" maxlength="2500" placeholder="Tuliskan dengan leluasa. Di sini tidak ada yang akan menghakimimu..." required></textarea>
+          <textarea id="post_isi" name="isi" rows="5" minlength="5" maxlength="2500" placeholder="Tuliskan dengan leluasa. Di sini tidak ada yang akan menghakimimu..." required></textarea>
+          <div class="counter-karakter-dinding"><span id="counterPostIsi">0</span> / 2500 karakter</div>
         </div>
 
-        <!-- Pemilihan Identitas Pengirim -->
         <fieldset class="grup-identitas-pengirim">
-          <legend class="legend-identitas">Identitas Pengirim:</legend>
+          <legend class="legend-identitas">Identitas Pengirim</legend>
 
           <?php if ($userAktif): ?>
             <label class="opsi-radio">
@@ -228,11 +237,11 @@ require 'includes/header.php';
           <?php endif; ?>
 
           <div id="kotakAliasAnonim" class="kotak-alias <?= $userAktif ? 'alias-tersembunyi' : '' ?>">
-            <label for="alias_anonim">Nama Samaran yang Ditampilkan:</label>
+            <label for="alias_anonim">Nama Samaran yang Ditampilkan</label>
             <div class="baris-alias">
               <input type="text" id="alias_anonim" name="alias_anonim" value="<?= e($aliasBawaan) ?>" maxlength="40">
               <button type="button" class="tombol sekunder tombol-kecil" id="btnAcakAlias" title="Acak nama samaran baru">
-                🎲 Acak Nama
+                <?= ui_ikon('shuffle') ?> Acak Nama
               </button>
             </div>
           </div>
@@ -250,35 +259,46 @@ require 'includes/header.php';
 <!-- Filter Topik & Pencarian -->
 <section class="bagian-filter-komunitas">
   <div class="filter-topik-bar">
-    <div class="label-filter-topik">Ruang Diskusi:</div>
+    <div class="label-filter-topik">Ruang Diskusi</div>
     <div class="mood-list list-topik">
       <a class="chip <?= $slugTopik === '' ? 'aktif' : '' ?>" href="komunitas.php<?= $cari ? '?q=' . urlencode($cari) : '' ?>">
         Semua Cerita
       </a>
       <?php foreach ($semuaTopik as $topik): ?>
         <a class="chip <?= $slugTopik === $topik['slug'] ? 'aktif' : '' ?>"
-           href="?topik=<?= e($topik['slug']) ?><?= $cari ? '&q=' . urlencode($cari) : '' ?>">
+           href="?topik=<?= e(urlencode($topik['slug'])) ?><?= $cari ? '&amp;q=' . e(urlencode($cari)) : '' ?>">
           <?= e($topik['nama']) ?> (<?= (int)$topik['jumlah_post'] ?>)
         </a>
       <?php endforeach; ?>
     </div>
+    <?php if ($topikAktif): ?>
+      <p class="form-post-petunjuk" style="margin: 0 0 0.85rem;">
+        <strong><?= e($topikAktif['nama']) ?></strong> &mdash; <?= e($topikAktif['deskripsi']) ?>
+      </p>
+    <?php endif; ?>
   </div>
 
+  <?php
+    $sortParamsBase = [];
+    if ($slugTopik !== '') $sortParamsBase['topik'] = $slugTopik;
+    if ($cari !== '') $sortParamsBase['q'] = $cari;
+  ?>
   <div class="baris-kendali-post">
     <form method="get" class="form-cari-komunitas" role="search">
       <?php if ($slugTopik): ?><input type="hidden" name="topik" value="<?= e($slugTopik) ?>"><?php endif; ?>
+      <?php if ($urut === 'peluk'): ?><input type="hidden" name="urut" value="peluk"><?php endif; ?>
       <label for="inputCari" class="visually-hidden">Cari cerita</label>
       <input type="search" id="inputCari" name="q" value="<?= e($cari) ?>" placeholder="Cari topik atau kata kunci..." class="input-cari">
       <button type="submit" class="tombol tombol-kecil">Cari</button>
       <?php if ($cari): ?>
-        <a href="komunitas.php<?= $slugTopik ? '?topik=' . urlencode($slugTopik) : '' ?>" class="chip tombol-reset-cari">Reset</a>
+        <a href="komunitas.php<?= $slugTopik ? '?topik=' . e(urlencode($slugTopik)) : '' ?>" class="chip tombol-reset-cari">Reset</a>
       <?php endif; ?>
     </form>
 
     <div class="opsi-urutan">
       <span class="label-urutan">Urutkan:</span>
-      <a href="?<?= http_build_query(array_merge($_GET, ['urut' => 'terbaru'])) ?>" class="chip <?= $urut !== 'peluk' ? 'aktif' : '' ?>">Terbaru</a>
-      <a href="?<?= http_build_query(array_merge($_GET, ['urut' => 'peluk'])) ?>" class="chip <?= $urut === 'peluk' ? 'aktif' : '' ?>">Paling Didukung</a>
+      <a href="?<?= e(http_build_query(array_merge($sortParamsBase, ['urut' => 'terbaru']))) ?>" class="chip <?= $urut !== 'peluk' ? 'aktif' : '' ?>">Terbaru</a>
+      <a href="?<?= e(http_build_query(array_merge($sortParamsBase, ['urut' => 'peluk']))) ?>" class="chip <?= $urut === 'peluk' ? 'aktif' : '' ?>">Paling Didukung</a>
     </div>
   </div>
 </section>
@@ -287,7 +307,7 @@ require 'includes/header.php';
 <section class="bagian-daftar-post">
   <?php if (empty($daftarPost)): ?>
     <div class="kartu kartu-kosong-komunitas">
-      <div class="ikon-kosong" aria-hidden="true">🌌</div>
+      <div class="ikon-kosong" aria-hidden="true"><?= ui_ikon('sparkles') ?></div>
       <h2>Belum Ada Cerita di Ruang Ini</h2>
       <p>Jadilah orang pertama yang menuangkan isi hati atau menyalakan lentera harapan di sini.</p>
       <button type="button" class="tombol" onclick="bukaFormTulis()">Mulai Tulis Cerita Pertama</button>
@@ -300,12 +320,11 @@ require 'includes/header.php';
           $reaksiSaya = $reaksiPerPost[$postId] ?? [];
           $balasanList = $balasanPerPost[$postId] ?? [];
         ?>
-        <article class="kartu kartu-post-komunitas" id="post-<?= (int)$p['id'] ?>">
-          <!-- Header Post -->
+        <article class="kartu kartu-post-komunitas" id="post-<?= $postId ?>">
           <header class="header-post">
             <div class="info-penulis">
               <span class="avatar-penulis <?= $p['is_anonim'] ? 'avatar-anon' : 'avatar-user' ?>" aria-hidden="true">
-                <?= $p['is_anonim'] ? '🎭' : '👤' ?>
+                <?= $p['is_anonim'] ? ui_ikon('shield') : ui_ikon('user') ?>
               </span>
               <div>
                 <div class="nama-penulis">
@@ -321,28 +340,28 @@ require 'includes/header.php';
                 </time>
               </div>
             </div>
-            <a href="?topik=<?= e($p['slug_topik']) ?>" class="tag-topik-post">
-              <?= e($p['nama_topik']) ?>
-            </a>
-            <?php if (!empty($p['is_example'])): ?>
-              <span class="lencana lencana-anggota">Contoh dari tim</span>
-            <?php endif; ?>
+            <div class="header-post-tags">
+              <a href="?topik=<?= e(urlencode($p['slug_topik'])) ?>" class="tag-topik-post">
+                <?= e($p['nama_topik']) ?>
+              </a>
+              <?php if (!empty($p['is_example'])): ?>
+                <span class="lencana lencana-anggota">Contoh dari tim</span>
+              <?php endif; ?>
+            </div>
           </header>
 
-          <!-- Konten Post -->
-          <h2 class="judul-post"><?= e($p['judul']) ?></h2>
-          <div class="isi-post">
+          <h2 class="judul-post" id="judul-post-<?= $postId ?>"><?= e($p['judul']) ?></h2>
+          <div class="isi-post" id="isi-post-<?= $postId ?>">
             <p><?= nl2br(e($p['isi'])) ?></p>
           </div>
 
-          <!-- Bar Interaksi Reaksi & Balasan -->
           <footer class="footer-post">
-            <div class="grup-reaksi" data-post-id="<?= (int)$p['id'] ?>">
+            <div class="grup-reaksi" data-post-id="<?= $postId ?>">
               <button type="button"
                       class="btn-reaksi <?= in_array('peluk', $reaksiSaya, true) ? 'aktif' : '' ?>"
                       data-tipe="peluk"
                       title="Kirim pelukan hangat untuk pengirim">
-                <span class="ikon-reaksi" aria-hidden="true">🫂</span>
+                <?= ui_ikon('heart') ?>
                 <span class="label-reaksi">Peluk Hangat</span>
                 <span class="hitung-reaksi"><?= (int)$p['reaksi_peluk'] ?></span>
               </button>
@@ -351,7 +370,7 @@ require 'includes/header.php';
                       class="btn-reaksi <?= in_array('semangat', $reaksiSaya, true) ? 'aktif' : '' ?>"
                       data-tipe="semangat"
                       title="Kirim energi semangat">
-                <span class="ikon-reaksi" aria-hidden="true">✨</span>
+                <?= ui_ikon('sparkles') ?>
                 <span class="label-reaksi">Kamu Kuat</span>
                 <span class="hitung-reaksi"><?= (int)$p['reaksi_semangat'] ?></span>
               </button>
@@ -360,7 +379,7 @@ require 'includes/header.php';
                       class="btn-reaksi <?= in_array('relate', $reaksiSaya, true) ? 'aktif' : '' ?>"
                       data-tipe="relate"
                       title="Aku juga merasakan hal serupa">
-                <span class="ikon-reaksi" aria-hidden="true">💙</span>
+                <?= ui_ikon('message') ?>
                 <span class="label-reaksi">Relate</span>
                 <span class="hitung-reaksi"><?= (int)$p['reaksi_relate'] ?></span>
               </button>
@@ -368,28 +387,30 @@ require 'includes/header.php';
 
             <button type="button"
                     class="btn-buka-balasan"
-                    onclick="toggleBalasan(<?= (int)$p['id'] ?>)"
+                    onclick="toggleBalasan(<?= $postId ?>, this)"
                     aria-expanded="false"
-                    aria-controls="balasan-box-<?= (int)$p['id'] ?>">
-              💬 Balasan (<span id="hitung-balasan-<?= (int)$p['id'] ?>"><?= count($balasanList) ?></span>)
+                    aria-controls="balasan-box-<?= $postId ?>">
+              <?= ui_ikon('message') ?>
+              <span>Balasan (<span id="hitung-balasan-<?= $postId ?>"><?= count($balasanList) ?></span>)</span>
             </button>
             <div class="aksi-moderasi-post">
               <?php if ($userAktif && (int)$p['id_pengguna'] === (int)$userAktif['id']): ?>
-                <button type="button" class="link" onclick="ubahPost(<?= (int)$p['id'] ?>, <?= e(json_encode($p['judul'])) ?>, <?= e(json_encode($p['isi'])) ?>)">Edit</button>
-                <form action="komunitas_aksi.php" method="post" class="inline" onsubmit="return confirm('Hapus cerita ini?')">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="aksi" value="hapus_post">
-                  <input type="hidden" name="id_post" value="<?= (int)$p['id'] ?>">
-                  <button type="submit" class="link-bahaya">Hapus</button>
-                </form>
+                <button type="button"
+                        class="link btn-edit-post"
+                        data-id="<?= $postId ?>"
+                        data-judul="<?= e($p['judul']) ?>"
+                        data-isi="<?= e($p['isi']) ?>">Edit</button>
+                <button type="button"
+                        class="link-bahaya btn-hapus-post"
+                        data-id="<?= $postId ?>">Hapus</button>
               <?php endif; ?>
-              <button type="button" class="link" onclick="laporkanPost(<?= (int)$p['id'] ?>)">Laporkan</button>
+              <button type="button" class="link btn-laporkan-post" data-id="<?= $postId ?>">Laporkan</button>
             </div>
           </footer>
 
           <!-- Wadah Balasan / Diskusi -->
-          <div id="balasan-box-<?= (int)$p['id'] ?>" class="wadah-balasan" hidden>
-            <div class="daftar-balasan" id="daftar-balasan-<?= (int)$p['id'] ?>">
+          <div id="balasan-box-<?= $postId ?>" class="wadah-balasan" hidden>
+            <div class="daftar-balasan" id="daftar-balasan-<?= $postId ?>">
               <?php if (empty($balasanList)): ?>
                 <div class="pesan-belum-ada-balasan">
                   Belum ada tanggapan untuk cerita ini. Tinggalkan sepatah kata yang menguatkan.
@@ -418,11 +439,10 @@ require 'includes/header.php';
               <?php endif; ?>
             </div>
 
-            <!-- Form Kirim Balasan -->
-            <form action="komunitas_aksi.php" method="post" class="form-kirim-balasan" onsubmit="kirimBalasanAjax(event, <?= (int)$p['id'] ?>)">
+            <form action="komunitas_aksi.php" method="post" class="form-kirim-balasan" onsubmit="kirimBalasanAjax(event, <?= $postId ?>)">
               <?= csrf_field() ?>
               <input type="hidden" name="aksi" value="balas_post">
-              <input type="hidden" name="id_post" value="<?= (int)$p['id'] ?>">
+              <input type="hidden" name="id_post" value="<?= $postId ?>">
 
               <div class="baris-penulis-balasan">
                 <?php if ($userAktif): ?>
@@ -471,10 +491,11 @@ require 'includes/header.php';
   <div class="modal-kotak">
     <div class="modal-header">
       <h2 id="judulModalAuth">Akun Komunitas Release.It</h2>
-      <button type="button" class="tombol-tutup-modal" id="btnTutupModalAuth" aria-label="Tutup jendela login">✕</button>
+      <button type="button" class="tombol-tutup-modal" id="btnTutupModalAuth" aria-label="Tutup jendela login">
+        <?= ui_ikon('x') ?>
+      </button>
     </div>
 
-    <!-- Tab Navigasi Modal -->
     <div class="modal-tab-nav" role="tablist">
       <button type="button" class="tab-btn aktif" id="tabMasukBtn" role="tab" aria-selected="true" onclick="pindahTabAuth('masuk')">
         Masuk Akun
@@ -485,7 +506,8 @@ require 'includes/header.php';
     </div>
 
     <div class="modal-body">
-      <!-- FORM LOGIN -->
+      <div id="authErrorBox" class="info salah" hidden role="alert"></div>
+
       <form id="formMasuk" action="komunitas_aksi.php" method="post" class="form form-auth">
         <?= csrf_field() ?>
         <input type="hidden" name="aksi" value="login">
@@ -505,20 +527,19 @@ require 'includes/header.php';
         </div>
       </form>
 
-      <!-- FORM DAFTAR -->
       <form id="formDaftar" action="komunitas_aksi.php" method="post" class="form form-auth" hidden>
         <?= csrf_field() ?>
         <input type="hidden" name="aksi" value="daftar">
 
         <div class="grup-input">
           <label for="daftar_nama">Nama Panggilan / Display Name</label>
-          <input type="text" id="daftar_nama" name="nama" maxlength="50" placeholder="Contoh: Rian, Maya, Senja" required>
+          <input type="text" id="daftar_nama" name="nama" minlength="2" maxlength="50" placeholder="Contoh: Rian, Maya, Senja" required>
           <span class="petunjuk-input">Nama ini yang akan terlihat oleh anggota komunitas.</span>
         </div>
 
         <div class="grup-input">
           <label for="daftar_username">Username Akun</label>
-          <input type="text" id="daftar_username" name="username" maxlength="30" placeholder="huruf kecil, angka, atau underscore" required autocomplete="username">
+          <input type="text" id="daftar_username" name="username" minlength="3" maxlength="30" pattern="[a-z0-9_]+" placeholder="huruf kecil, angka, atau underscore" required autocomplete="username">
         </div>
 
         <div class="grup-input">
@@ -532,244 +553,97 @@ require 'includes/header.php';
       </form>
 
       <div class="catatan-privasi-modal">
-        <p>🔒 <strong>Privasi Terjaga</strong>: Kami tidak meminta email, nomor telepon, atau data pribadi lainnya. Kamu juga bisa tetap menggunakan Release.It tanpa membuat akun sama sekali.</p>
+        <p><strong>Privasi Terjaga</strong>: Kami tidak meminta email, nomor telepon, atau data pribadi lainnya. Kamu juga bisa tetap menggunakan Release.It tanpa membuat akun sama sekali.</p>
       </div>
     </div>
   </div>
 </div>
 
-<script>
-// Toggle panel form tulis cerita
-function bukaFormTulis() {
-  const box = document.getElementById('kotakTulisPost');
-  const btn = document.getElementById('btnBukaTulis');
-  if (box) {
-    box.hidden = false;
-    if (btn) btn.setAttribute('aria-expanded', 'true');
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const judul = document.getElementById('post_judul');
-    if (judul) judul.focus();
-  }
-}
-function tutupFormTulis() {
-  const box = document.getElementById('kotakTulisPost');
-  const btn = document.getElementById('btnBukaTulis');
-  if (box) {
-    box.hidden = true;
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  }
-}
+<!-- MODAL EDIT CERITA -->
+<div id="modalEditPost" class="modal-latar" hidden role="dialog" aria-modal="true" aria-labelledby="judulModalEdit">
+  <div class="modal-kotak">
+    <div class="modal-header">
+      <h2 id="judulModalEdit">Ubah Cerita</h2>
+      <button type="button" class="tombol-tutup-modal" id="btnTutupModalEdit" aria-label="Tutup jendela ubah cerita">
+        <?= ui_ikon('x') ?>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="editPostErrorBox" class="info salah" hidden role="alert"></div>
+      <form id="formEditPost" action="komunitas_aksi.php" method="post" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="aksi" value="ubah_post">
+        <input type="hidden" name="id_post" id="edit_id_post" value="">
 
-// Buka dan tutup modal otentikasi
-function bukaModalAuth(tab = 'masuk') {
-  const modal = document.getElementById('modalAuth');
-  if (modal) {
-    modal.hidden = false;
-    pindahTabAuth(tab);
-    const firstInput = modal.querySelector('input:not([type=hidden])');
-    if (firstInput) firstInput.focus();
-  }
-}
-function tutupModalAuth() {
-  const modal = document.getElementById('modalAuth');
-  if (modal) modal.hidden = true;
-}
-
-function pindahTabAuth(tab) {
-  const fMasuk = document.getElementById('formMasuk');
-  const fDaftar = document.getElementById('formDaftar');
-  const bMasuk = document.getElementById('tabMasukBtn');
-  const bDaftar = document.getElementById('tabDaftarBtn');
-  if (tab === 'daftar') {
-    fMasuk.hidden = true;
-    fDaftar.hidden = false;
-    bMasuk.classList.remove('aktif');
-    bMasuk.setAttribute('aria-selected', 'false');
-    bDaftar.classList.add('aktif');
-    bDaftar.setAttribute('aria-selected', 'true');
-  } else {
-    fMasuk.hidden = false;
-    fDaftar.hidden = true;
-    bMasuk.classList.add('aktif');
-    bMasuk.setAttribute('aria-selected', 'true');
-    bDaftar.classList.remove('aktif');
-    bDaftar.setAttribute('aria-selected', 'false');
-  }
-}
-
-function toggleAliasBox(show) {
-  const box = document.getElementById('kotakAliasAnonim');
-  if (box) {
-    if (show) box.classList.remove('alias-tersembunyi');
-    else box.classList.add('alias-tersembunyi');
-  }
-}
-
-function toggleBalasan(id) {
-  const box = document.getElementById('balasan-box-' + id);
-  if (box) {
-    const isHidden = box.hidden;
-    box.hidden = !isHidden;
-    const btn = event.currentTarget;
-    if (btn) btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
-  }
-}
-
-// Handler tombol acak nama samaran
-const daftarKataDepan = ['Sobat', 'Teman', 'Jiwa', 'Pengelana', 'Bintang', 'Pohon', 'Awan', 'Ranting', 'Kembara', 'Hening'];
-const daftarKataSifat = ['Teduh', 'Tenang', 'Hangat', 'Sabar', 'Bening', 'Lembut', 'Tegar', 'Damai', 'Malam', 'Hujan'];
-
-document.addEventListener('DOMContentLoaded', () => {
-  const btnBuka = document.getElementById('btnBukaTulis');
-  if (btnBuka) btnBuka.addEventListener('click', bukaFormTulis);
-
-  const btnTutup = document.getElementById('btnTutupTulis');
-  if (btnTutup) btnTutup.addEventListener('click', tutupFormTulis);
-
-  const btnBatal = document.getElementById('btnBatalTulis');
-  if (btnBatal) btnBatal.addEventListener('click', tutupFormTulis);
-
-  const btnBukaAuth = document.getElementById('btnBukaModalAuth');
-  if (btnBukaAuth) btnBukaAuth.addEventListener('click', () => bukaModalAuth('masuk'));
-
-  const btnTutupAuth = document.getElementById('btnTutupModalAuth');
-  if (btnTutupAuth) btnTutupAuth.addEventListener('click', tutupModalAuth);
-
-  const modalAuth = document.getElementById('modalAuth');
-  if (modalAuth) {
-    modalAuth.addEventListener('click', (e) => {
-      if (e.target === modalAuth) tutupModalAuth();
-    });
-  }
-
-  // Tutup modal dengan tombol Escape (Aksesibilitas R-32)
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      tutupModalAuth();
-      tutupFormTulis();
-    }
-  });
-
-  const btnAcak = document.getElementById('btnAcakAlias');
-  if (btnAcak) {
-    btnAcak.addEventListener('click', () => {
-      const d = daftarKataDepan[Math.floor(Math.random() * daftarKataDepan.length)];
-      const s = daftarKataSifat[Math.floor(Math.random() * daftarKataSifat.length)];
-      const k = Math.floor(Math.random() * 899 + 100);
-      const aliasInput = document.getElementById('alias_anonim');
-      if (aliasInput) aliasInput.value = d + ' ' + s + ' #' + k;
-    });
-  }
-
-  // Interaktivitas Tombol Reaksi Komunitas via AJAX
-  const csrfMeta = document.querySelector('meta[name="csrf"]');
-  const csrfToken = csrfMeta ? csrfMeta.content : '';
-
-  document.querySelectorAll('.btn-reaksi').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const parentGrup = btn.closest('.grup-reaksi');
-      if (!parentGrup) return;
-      const postId = parentGrup.dataset.postId;
-      const tipe = btn.dataset.tipe;
-
-      const formData = new FormData();
-      formData.append('aksi', 'reaksi');
-      formData.append('id_post', postId);
-      formData.append('tipe', tipe);
-      formData.append('csrf', csrfToken);
-
-      try {
-        const resp = await fetch('komunitas_aksi.php', {
-          method: 'POST',
-          headers: { 'X-Requested-With': 'XMLHttpRequest' },
-          body: formData
-        });
-        const res = await resp.json();
-        if (res.sukses) {
-          if (res.status === 'ditambah') {
-            btn.classList.add('aktif');
-          } else {
-            btn.classList.remove('aktif');
-          }
-          const pBtn = parentGrup.querySelector('[data-tipe="peluk"] .hitung-reaksi');
-          const sBtn = parentGrup.querySelector('[data-tipe="semangat"] .hitung-reaksi');
-          const rBtn = parentGrup.querySelector('[data-tipe="relate"] .hitung-reaksi');
-          if (pBtn) pBtn.textContent = res.peluk;
-          if (sBtn) sBtn.textContent = res.semangat;
-          if (rBtn) rBtn.textContent = res.relate;
-        }
-      } catch (err) {
-        console.error('Gagal mengirim reaksi:', err);
-      }
-    });
-  });
-});
-
-// Kirim balasan lewat AJAX tanpa me-refresh halaman
-async function kirimBalasanAjax(e, postId) {
-  e.preventDefault();
-  const form = e.target;
-  const textarea = form.querySelector('textarea[name="isi"]');
-  const tombolKirim = form.querySelector('button[type="submit"]');
-  const isiTeks = textarea ? textarea.value.trim() : '';
-
-  if (!isiTeks) return;
-
-  tombolKirim.disabled = true;
-  tombolKirim.textContent = 'Mengirim...';
-
-  const formData = new FormData(form);
-
-  try {
-    const resp = await fetch('komunitas_aksi.php', {
-      method: 'POST',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      body: formData
-    });
-    const res = await resp.json();
-    if (res.sukses && res.balasan) {
-      const wadahDaftar = document.getElementById('daftar-balasan-' + postId);
-      const pesanKosong = wadahDaftar.querySelector('.pesan-belum-ada-balasan');
-      if (pesanKosong) pesanKosong.remove();
-
-      const itemB = document.createElement('div');
-      itemB.className = 'item-balasan animasi-muncul';
-      const lencanaClass = res.balasan.is_anonim ? 'mini-lencana anon' : 'mini-lencana anggota';
-      const lencanaTeks = res.balasan.is_anonim ? 'Anonim' : 'Anggota';
-
-      itemB.innerHTML = `
-        <div class="header-balasan">
-          <span class="penulis-balasan">
-            <strong>${escapeHtml(res.balasan.nama)}</strong>
-            <span class="${lencanaClass}">${lencanaTeks}</span>
-          </span>
-          <time class="waktu-balasan">${escapeHtml(res.balasan.waktu)}</time>
+        <div class="grup-input">
+          <label for="edit_judul">Judul Cerita</label>
+          <input type="text" id="edit_judul" name="judul" minlength="3" maxlength="150" required>
         </div>
-        <div class="isi-balasan">${escapeHtml(res.balasan.isi).replace(/\\n/g, '<br>')}</div>
-      `;
-      wadahDaftar.appendChild(itemB);
 
-      textarea.value = '';
-      const hitungBalasan = document.getElementById('hitung-balasan-' + postId);
-      if (hitungBalasan) {
-        hitungBalasan.textContent = parseInt(hitungBalasan.textContent || 0) + 1;
-      }
-    } else {
-      alert(res.pesan || 'Gagal mengirim balasan.');
-    }
-  } catch (err) {
-    alert('Terjadi kendala koneksi.');
-  } finally {
-    tombolKirim.disabled = false;
-    tombolKirim.textContent = 'Kirim Dukungan';
-  }
-}
+        <div class="grup-input">
+          <label for="edit_isi">Isi Cerita</label>
+          <textarea id="edit_isi" name="isi" rows="5" minlength="5" maxlength="2500" required></textarea>
+        </div>
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, function(m) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
-  });
-}
-</script>
+        <div class="baris-aksi-modal">
+          <button type="button" class="tombol sekunder" id="btnBatalEditPost">Batal</button>
+          <button type="submit" class="tombol">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LAPORKAN CERITA -->
+<div id="modalLaporkan" class="modal-latar" hidden role="dialog" aria-modal="true" aria-labelledby="judulModalLapor">
+  <div class="modal-kotak">
+    <div class="modal-header">
+      <h2 id="judulModalLapor">Laporkan Postingan</h2>
+      <button type="button" class="tombol-tutup-modal" id="btnTutupModalLapor" aria-label="Tutup jendela laporan">
+        <?= ui_ikon('x') ?>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="laporErrorBox" class="info salah" hidden role="alert"></div>
+      <form id="formLaporkan" class="form">
+        <input type="hidden" id="lapor_id_post" value="">
+        <p class="form-post-petunjuk">Pilih atau tuliskan alasan mengapa postingan ini perlu ditinjau moderator:</p>
+        <div class="alasan-preset-grup" id="alasanPresetGrup">
+          <button type="button" class="chip" data-alasan="Mengandung ujaran kebencian atau penghinaan">Ujaran kebencian</button>
+          <button type="button" class="chip" data-alasan="Spam, iklan, atau tidak relevan">Spam / iklan</button>
+          <button type="button" class="chip" data-alasan="Memuat ancaman atau membahayakan keselamatan">Bahaya / ancaman</button>
+        </div>
+        <div class="grup-input">
+          <label for="lapor_alasan">Keterangan</label>
+          <textarea id="lapor_alasan" rows="3" minlength="3" maxlength="500" placeholder="Jelaskan singkat alasan laporanmu..." required></textarea>
+        </div>
+        <div class="baris-aksi-modal">
+          <button type="button" class="tombol sekunder" id="btnBatalLapor">Batal</button>
+          <button type="submit" class="tombol">Kirim Laporan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL KONFIRMASI HAPUS CERITA -->
+<div id="modalHapusPost" class="modal-latar" hidden role="dialog" aria-modal="true" aria-labelledby="judulModalHapus">
+  <div class="modal-kotak">
+    <div class="modal-header">
+      <h2 id="judulModalHapus">Hapus Cerita?</h2>
+      <button type="button" class="tombol-tutup-modal" id="btnTutupModalHapus" aria-label="Tutup konfirmasi hapus">
+        <?= ui_ikon('x') ?>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p>Cerita beserta semua balasannya akan dihapus permanen dan tidak bisa dikembalikan.</p>
+      <input type="hidden" id="hapus_id_post" value="">
+      <div class="baris-aksi-modal">
+        <button type="button" class="tombol sekunder" id="btnBatalHapusPost">Batal</button>
+        <button type="button" class="tombol bahaya" id="btnKonfirmasiHapusPost">Ya, Hapus Cerita</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <?php require 'includes/footer.php'; ?>

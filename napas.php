@@ -6,14 +6,15 @@ require 'includes/header.php';
 ?>
 <section class="hero tengah hero-napas" id="areaNapas">
   <div class="header-napas">
-    <div class="badge-zen" aria-hidden="true">🍃 LATIHAN MINDFULNESS</div>
+    <div class="badge-zen" aria-hidden="true">
+      <?= ui_ikon('wind') ?> Latihan Mindfulness
+    </div>
     <h1>Ruang Tenang</h1>
-    <p class="petunjuk-napas">Atur irama pernapasan untuk menurunkan kadar hormon stres, menyeimbangkan detak jantung, dan mengembalikan kedamaian batin. Duduklah santai dan biarkan tubuhmu rileks.</p>
+    <p class="petunjuk-napas">Atur irama pernapasan untuk menurunkan ketegangan, menyeimbangkan detak jantung, dan mengembalikan rasa tenang. Duduklah santai dan ikuti ritme lingkaran di bawah.</p>
   </div>
 
-  <!-- Pilihan Mode / Teknik Pernapasan -->
   <div class="wadah-pilihan-metode">
-    <div class="label-metode">PILIH TEKNIK PERNAPASAN:</div>
+    <div class="label-metode">Pilih Teknik Pernapasan</div>
     <div class="daftar-metode-napas" role="tablist">
       <button type="button" class="btn-metode-napas aktif" data-metode="478" role="tab" aria-selected="true">
         <span class="metode-nama">Metode 4-7-8</span>
@@ -30,12 +31,8 @@ require 'includes/header.php';
     </div>
   </div>
 
-  <!-- Indikator Tahapan Dinamis -->
-  <div class="fase-napas-bar" id="faseNapasBar" role="region" aria-label="Tahapan Pernapasan">
-    <!-- Diisi secara dinamis oleh JavaScript sesuai teknik terpilih -->
-  </div>
+  <div class="fase-napas-bar" id="faseNapasBar" role="region" aria-label="Tahapan Pernapasan"></div>
 
-  <!-- Lingkaran Pernapasan Interaktif dengan Gelombang Riak -->
   <div class="wadah-lingkaran-napas">
     <div class="efek-aura-napas" id="auraNapas" aria-hidden="true"></div>
     <div class="riak-lingkaran riak-1" aria-hidden="true"></div>
@@ -50,30 +47,28 @@ require 'includes/header.php';
     </div>
   </div>
 
-  <!-- Informasi Putaran -->
   <div class="info-putaran" id="infoPutaran" hidden>
     Siklus selesai: <strong id="angkaPutaran">0</strong> putaran
   </div>
 
-  <!-- Baris Tombol Aksi & Kontrol Zen -->
   <div class="baris-tombol-napas">
-    <button id="btnNapas" class="tombol tombol-lebar">
-      <span class="ikon-tombol-napas">▶</span>
+    <button id="btnNapas" class="tombol tombol-lebar" type="button">
+      <?= ui_ikon('play') ?>
       <span class="teks-tombol-napas">Mulai Latihan Napas</span>
     </button>
     <div class="toolbar-napas">
       <button type="button" class="btn-napas-tool" id="btnSuaraNapas" title="Lonceng mangkuk meditasi setiap pergantian fase">
-        🔔 Lonceng: <strong id="labelSuaraNapas">Aktif</strong>
+        <?= ui_ikon('bell') ?> Lonceng: <strong id="labelSuaraNapas">Aktif</strong>
       </button>
       <button type="button" class="btn-napas-tool" id="btnModeZen" title="Masuk ke mode zen bebas gangguan">
-        🧘 Mode Zen
+        <?= ui_ikon('maximize') ?> <span id="labelModeZen">Mode Zen</span>
       </button>
     </div>
   </div>
 
   <div class="kartu tips-napas" id="kotakTipsNapas">
-    <strong>💡 Panduan Menenangkan Diri:</strong>
-    <p id="deskripsiTeknik"><strong>Teknik 4-7-8</strong>: Tarik napas lembut melalui hidung (4s), tahan di dada dengan santai (7s), lalu hembuskan perlahan melalui mulut secara tuntas (8s). Lakukan 4 siklus untuk merasakan ketenangan yang mendalam.</p>
+    <strong><?= ui_ikon('sparkles') ?> Panduan Menenangkan Diri</strong>
+    <p id="deskripsiTeknik"><strong>Teknik 4-7-8</strong>: Tarik napas lembut melalui hidung (4 detik), tahan di dada dengan santai (7 detik), lalu hembuskan perlahan melalui mulut secara tuntas (8 detik). Lakukan 4 siklus untuk merasakan ketenangan yang mendalam.</p>
   </div>
 </section>
 <?php require 'includes/footer.php'; ?>

@@ -30,7 +30,7 @@ PHP 8 (native, PDO), MySQL/MariaDB, HTML, CSS, JavaScript. Dijalankan dengan XAM
 
 Untuk database yang sudah ada, jalankan `database_tambahan_konten.sql` bila konten tambahannya belum tersedia. Skrip ini aman dijalankan ulang dan tidak menghapus postingan komunitas.
 
-## Mengaktifkan AI (opsional)
+## Mengaktifkan AI (Opsional)
 
 1. Buat API key (Google AI Studio untuk Gemini, atau console Anthropic untuk Claude).
 2. Salin `config/ai.example.php` menjadi `config/ai.php`, lalu isi `api_key`, `provider`, dan `model`.

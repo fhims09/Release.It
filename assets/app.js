@@ -1,17 +1,17 @@
 /**
- * RELEASE.IT - MODERN & INTERACTIVE CLIENT ENGINE
+ * RELEASE.IT - SANCTUARY CLIENT ENGINE
  * Features:
  * - Web Audio API Ambient Sound Synthesizer (Rain, Ocean, Wind, Brown Noise)
  * - Tibetan Singing Bowl sound generator for breathing mindfulness
  * - Dynamic Chat with Rilis, typing bubble, copy-to-clipboard, audio cues
  * - Particle Dissolution for "Lepaskan Tulisan" with breeze sound effect
  * - Multi-mode Breathing Exercise (4-7-8, Box Breathing, Quick Calm) with Zen Mode
- * - Dinding Harapan live search, interactive warm hugs (floating hearts), and copy
+ * - Dinding Harapan live search, persisted hugs, and copy-to-clipboard
  * - Toast notifications, scroll progress, responsive mobile navigation
  */
 
 /* ==========================================================
-   1. GLOBAL TOAST NOTIFICATION SYSTEM
+   1. GLOBAL HELPERS (TOAST & CLIPBOARD)
    ========================================================== */
 function tampilToast(pesan, jenis = 'info') {
   let wadah = document.getElementById('toastContainer');
@@ -25,24 +25,57 @@ function tampilToast(pesan, jenis = 'info') {
   const toast = document.createElement('div');
   toast.className = `toast-item toast-${jenis}`;
 
-  let ikon = 'ℹ️';
-  if (jenis === 'sukses') ikon = '✨';
-  if (jenis === 'salah') ikon = '⚠️';
-  if (jenis === 'salin') ikon = '📋';
+  const simbol = {
+    sukses: '✓',
+    salah: '!',
+    salin: '❐',
+    info: '✦'
+  }[jenis] || '✦';
 
-  toast.innerHTML = `
-    <span class="toast-ikon" aria-hidden="true">${ikon}</span>
-    <span class="toast-pesan">${pesan}</span>
-  `;
+  const ikonEl = document.createElement('span');
+  ikonEl.className = 'toast-ikon';
+  ikonEl.setAttribute('aria-hidden', 'true');
+  ikonEl.textContent = simbol;
 
+  const teksEl = document.createElement('span');
+  teksEl.className = 'toast-pesan';
+  teksEl.textContent = String(pesan);
+
+  toast.append(ikonEl, teksEl);
   wadah.appendChild(toast);
   requestAnimationFrame(() => toast.classList.add('muncul'));
 
   setTimeout(() => {
     toast.classList.remove('muncul');
     toast.classList.add('hilang');
-    setTimeout(() => toast.remove(), 350);
+    setTimeout(() => toast.remove(), 300);
   }, 3200);
+}
+window.tampilToast = tampilToast;
+
+function salinKeKlip(teks, pesanSukses) {
+  const fallbackCopy = () => {
+    const ta = document.createElement('textarea');
+    ta.value = teks;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    if (ok) tampilToast(pesanSukses, 'salin');
+    else tampilToast('Gagal menyalin teks secara otomatis.', 'salah');
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(teks).then(
+      () => tampilToast(pesanSukses, 'salin'),
+      () => fallbackCopy()
+    );
+  } else {
+    fallbackCopy();
+  }
 }
 
 /* ==========================================================
@@ -71,9 +104,9 @@ const ZenAudio = (() => {
     }
   }
 
-  // Buat buffer noise acak
   function buatNoiseBuffer(durasiDetik = 5) {
     initContext();
+    if (!audioCtx) return null;
     const sampleRate = audioCtx.sampleRate;
     const bufferSize = sampleRate * durasiDetik;
     const buffer = audioCtx.createBuffer(1, bufferSize, sampleRate);
@@ -81,10 +114,9 @@ const ZenAudio = (() => {
     let lastOut = 0.0;
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
-      // Filter sederhana kecenderungan pink/brown noise
       data[i] = (lastOut + (0.02 * white)) / 1.02;
       lastOut = data[i];
-      data[i] *= 3.5; // Gain kompensasi
+      data[i] *= 3.5;
     }
     return buffer;
   }
@@ -104,6 +136,7 @@ const ZenAudio = (() => {
     stopCurrent();
     initContext();
     const buffer = buatNoiseBuffer(6);
+    if (!buffer) return;
     const noise = audioCtx.createBufferSource();
     noise.buffer = buffer;
     noise.loop = true;
@@ -123,6 +156,7 @@ const ZenAudio = (() => {
     stopCurrent();
     initContext();
     const buffer = buatNoiseBuffer(6);
+    if (!buffer) return;
     const noise = audioCtx.createBufferSource();
     noise.buffer = buffer;
     noise.loop = true;
@@ -131,10 +165,9 @@ const ZenAudio = (() => {
     filter.type = 'bandpass';
     filter.Q.value = 1.2;
 
-    // LFO untuk ritme deburan ombak naik dan turun
     const lfo = audioCtx.createOscillator();
     const lfoGain = audioCtx.createGain();
-    lfo.frequency.setValueAtTime(0.12, audioCtx.currentTime); // ~8 detik siklus ombak
+    lfo.frequency.setValueAtTime(0.12, audioCtx.currentTime);
     lfoGain.gain.setValueAtTime(320, audioCtx.currentTime);
 
     filter.frequency.setValueAtTime(450, audioCtx.currentTime);
@@ -147,14 +180,8 @@ const ZenAudio = (() => {
     noise.start();
 
     activeSource = {
-      stop: () => {
-        noise.stop();
-        lfo.stop();
-      },
-      disconnect: () => {
-        noise.disconnect();
-        lfo.disconnect();
-      }
+      stop: () => { noise.stop(); lfo.stop(); },
+      disconnect: () => { noise.disconnect(); lfo.disconnect(); }
     };
     isPlaying = true;
   }
@@ -163,6 +190,7 @@ const ZenAudio = (() => {
     stopCurrent();
     initContext();
     const buffer = buatNoiseBuffer(6);
+    if (!buffer) return;
     const noise = audioCtx.createBufferSource();
     noise.buffer = buffer;
     noise.loop = true;
@@ -195,6 +223,7 @@ const ZenAudio = (() => {
     stopCurrent();
     initContext();
     const buffer = buatNoiseBuffer(6);
+    if (!buffer) return;
     const noise = audioCtx.createBufferSource();
     noise.buffer = buffer;
     noise.loop = true;
@@ -210,14 +239,11 @@ const ZenAudio = (() => {
     isPlaying = true;
   }
 
-  // Suara lonceng mangkuk meditasi (Tibetan Singing Bowl)
   function playSingingBowl() {
     try {
       initContext();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
-
-      // Harmoni 432Hz dan nada atas
       const freqs = [432, 864, 1296];
       const gains = [0.25, 0.08, 0.03];
 
@@ -238,13 +264,13 @@ const ZenAudio = (() => {
     } catch (e) {}
   }
 
-  // Suara lembut hembusan angin untuk "Lepaskan Tulisan"
   function playBreeze() {
     try {
       initContext();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
       const buffer = buatNoiseBuffer(3);
+      if (!buffer) return;
       const src = audioCtx.createBufferSource();
       src.buffer = buffer;
 
@@ -267,7 +293,6 @@ const ZenAudio = (() => {
     } catch (e) {}
   }
 
-  // Nada lembut pop ketika pesan masuk
   function playSoftChime() {
     try {
       initContext();
@@ -277,8 +302,8 @@ const ZenAudio = (() => {
       const g = audioCtx.createGain();
 
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, now); // D5
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.18); // A5
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
 
       g.gain.setValueAtTime(0.12 * volume, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
@@ -297,6 +322,10 @@ const ZenAudio = (() => {
     }
   }
 
+  function setSound(type) {
+    if (type) currentSound = type;
+  }
+
   function start(type) {
     if (type) currentSound = type;
     if (currentSound === 'rain') playRain();
@@ -305,20 +334,20 @@ const ZenAudio = (() => {
     else if (currentSound === 'brown') playBrown();
   }
 
-  function toggle() {
+  function toggle(type) {
     if (isPlaying) {
       stopCurrent();
       return false;
-    } else {
-      start();
-      return true;
     }
+    start(type);
+    return isPlaying;
   }
 
   return {
     start,
     stop: stopCurrent,
     toggle,
+    setSound,
     setVolume,
     playSingingBowl,
     playBreeze,
@@ -329,7 +358,7 @@ const ZenAudio = (() => {
 })();
 
 /* ==========================================================
-   3. HEADER, MOBILE MENU & SCROLL PROGRESS
+   3. HEADER, MOBILE MENU, AMBIENCE MODAL & SCROLL PROGRESS
    ========================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const videoLatar = document.querySelector('.background-bintang-jatuh');
@@ -360,7 +389,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Indikator Progres Scroll
   const scrollBar = document.getElementById('scrollProgress');
   if (scrollBar) {
     window.addEventListener('scroll', () => {
@@ -371,7 +399,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
   }
 
-  // Toggle Menu Navigasi Mobile
   const btnMenuToggle = document.getElementById('btnMenuToggle');
   const navUtama = document.getElementById('navUtama');
   if (btnMenuToggle && navUtama) {
@@ -382,7 +409,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Kontrol Modal Suasana Teduh (Ambient Audio)
+  // Modal Suasana Teduh
   const btnAmbience = document.getElementById('btnAmbience');
   const modalAmbience = document.getElementById('ambienceModal');
   const btnTutupAmbience = document.getElementById('btnTutupAmbience');
@@ -395,28 +422,32 @@ document.addEventListener('DOMContentLoaded', () => {
   const soundChips = document.querySelectorAll('.ambience-chip');
 
   if (btnAmbience && modalAmbience) {
+    const tutupAmbience = () => {
+      modalAmbience.hidden = true;
+      btnAmbience.focus();
+    };
+
     btnAmbience.addEventListener('click', () => {
       modalAmbience.hidden = !modalAmbience.hidden;
-      if (!modalAmbience.hidden) modalAmbience.focus();
+      if (!modalAmbience.hidden && btnTutupAmbience) btnTutupAmbience.focus();
     });
 
-    if (btnTutupAmbience) {
-      btnTutupAmbience.addEventListener('click', () => {
-        modalAmbience.hidden = true;
-      });
-    }
+    if (btnTutupAmbience) btnTutupAmbience.addEventListener('click', tutupAmbience);
 
-    // Tutup saat klik di luar kotak modal
     modalAmbience.addEventListener('click', (e) => {
-      if (e.target === modalAmbience) modalAmbience.hidden = true;
+      if (e.target === modalAmbience) tutupAmbience();
     });
 
-    // Pilihan jenis suara
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modalAmbience.hidden) tutupAmbience();
+    });
+
     soundChips.forEach(chip => {
       chip.addEventListener('click', () => {
         soundChips.forEach(c => c.classList.remove('aktif'));
         chip.classList.add('aktif');
         const jenis = chip.dataset.sound;
+        ZenAudio.setSound(jenis);
         if (ZenAudio.getIsPlaying()) {
           ZenAudio.start(jenis);
           tampilToast(`Suasana diubah ke: ${chip.querySelector('.chip-text').textContent}`, 'info');
@@ -424,7 +455,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
-    // Slider Volume
     if (volumeSlider) {
       volumeSlider.addEventListener('input', (e) => {
         const val = parseInt(e.target.value, 10);
@@ -433,19 +463,18 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Tombol Putar / Jeda
     if (btnPlayAmbience) {
       btnPlayAmbience.addEventListener('click', () => {
         const aktifChip = document.querySelector('.ambience-chip.aktif');
         const jenis = aktifChip ? aktifChip.dataset.sound : 'rain';
-        const jalan = ZenAudio.toggle();
+        const jalan = ZenAudio.toggle(jenis);
 
         if (jalan) {
           if (playIcon) playIcon.textContent = '⏸';
           if (playText) playText.textContent = 'Hentikan Suasana';
           btnAmbience.classList.add('aktif-memutar');
           if (ambienceDot) ambienceDot.classList.add('memutar');
-          tampilToast('Suara relaksasi mulai diputar 🍃', 'sukses');
+          tampilToast('Suara relaksasi mulai diputar', 'sukses');
         } else {
           if (playIcon) playIcon.textContent = '▶';
           if (playText) playText.textContent = 'Putar Suasana';
@@ -456,6 +485,26 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   }
+
+  // Two-click confirmation helper for destructive buttons (e.g. Pesanku delete)
+  document.querySelectorAll('button[data-confirm]').forEach(btn => {
+    let armed = false;
+    let resetTimer = null;
+    const origHtml = btn.innerHTML;
+    btn.addEventListener('click', (e) => {
+      if (!armed) {
+        e.preventDefault();
+        armed = true;
+        btn.textContent = btn.dataset.confirm;
+        resetTimer = setTimeout(() => {
+          armed = false;
+          btn.innerHTML = origHtml;
+        }, 4000);
+      } else {
+        clearTimeout(resetTimer);
+      }
+    });
+  });
 });
 
 /* ==========================================================
@@ -490,11 +539,10 @@ if (chat) {
       suaraChatAktif = !suaraChatAktif;
       localStorage.setItem('rilis_suara', suaraChatAktif ? 'aktif' : 'mati');
       if (labelSuaraChat) labelSuaraChat.textContent = suaraChatAktif ? 'Aktif' : 'Mati';
-      tampilToast(`Suara interaksi obrolan: ${suaraChatAktif ? 'Aktif 🔔' : 'Mati 🔕'}`, 'info');
+      tampilToast(`Suara interaksi obrolan: ${suaraChatAktif ? 'Aktif' : 'Mati'}`, 'info');
     });
   }
 
-  // Sapaan waktu dinamis
   if (sapaanWaktu) {
     const jam = new Date().getHours();
     let salam = 'Halo';
@@ -502,19 +550,16 @@ if (chat) {
     else if (jam >= 11 && jam < 15) salam = 'Selamat siang';
     else if (jam >= 15 && jam < 18) salam = 'Selamat sore';
     else salam = 'Selamat malam';
-    sapaanWaktu.textContent = `${salam}. Rilis siap mendengarkan tanpa menghakimi 🌙`;
+    sapaanWaktu.textContent = `${salam}. Rilis siap mendengarkan tanpa menghakimi`;
   }
 
-  // Hitung karakter & Auto-resize textarea
   if (input) {
     input.addEventListener('input', () => {
       const len = input.value.length;
       if (hitungKarakter) {
         hitungKarakter.textContent = `${len} / 1000 karakter`;
-        if (len > 900) hitungKarakter.classList.add('mendekati-batas');
-        else hitungKarakter.classList.remove('mendekati-batas');
+        hitungKarakter.classList.toggle('mendekati-batas', len > 900);
       }
-      // Auto expand tinggi textarea
       input.style.height = 'auto';
       input.style.height = Math.min(input.scrollHeight, 180) + 'px';
     });
@@ -529,12 +574,10 @@ if (chat) {
     const d = document.createElement('div');
     d.className = 'pesan ' + dari;
 
-    // Bubble teks
     const p = document.createElement('p');
     p.textContent = teks;
     d.appendChild(p);
 
-    // Lampiran jika ada
     if (lampiran) {
       const x = document.createElement('div');
       x.className = 'lampiran';
@@ -542,7 +585,6 @@ if (chat) {
       d.appendChild(x);
     }
 
-    // Tombol saran cepat
     if (Array.isArray(saran) && saran.length) {
       const grup = document.createElement('div');
       grup.className = 'saran-chat';
@@ -564,21 +606,23 @@ if (chat) {
       d.appendChild(grup);
     }
 
-    // Footer pesan (Waktu & Tombol Salin)
     const footerPesan = document.createElement('div');
     footerPesan.className = 'pesan-meta';
-    footerPesan.innerHTML = `<span class="pesan-waktu">${getFormatWaktu()}</span>`;
+    const waktuSpan = document.createElement('span');
+    waktuSpan.className = 'pesan-waktu';
+    waktuSpan.textContent = getFormatWaktu();
+    footerPesan.appendChild(waktuSpan);
 
     if (dari.includes('bot') && !dari.includes('ketik')) {
       const btnSalin = document.createElement('button');
       btnSalin.type = 'button';
       btnSalin.className = 'btn-salin-pesan';
       btnSalin.title = 'Salin kata penenang ini';
-      btnSalin.innerHTML = '📋 Salin';
+      btnSalin.textContent = 'Salin';
       btnSalin.addEventListener('click', () => {
-        navigator.clipboard.writeText(teks).then(() => {
-          tampilToast('Tanggapan Rilis berhasil disalin ke papan klip ✨', 'salin');
-        });
+        salinKeKlip(teks, 'Tanggapan Rilis berhasil disalin ke papan klip');
+        btnSalin.textContent = 'Tersalin';
+        setTimeout(() => { btnSalin.textContent = 'Salin'; }, 1800);
       });
       footerPesan.appendChild(btnSalin);
     }
@@ -617,9 +661,7 @@ if (chat) {
     tambah(teks, 'saya');
     cekRisiko(teks);
 
-    if (suaraChatAktif) {
-      ZenAudio.playSoftChime();
-    }
+    if (suaraChatAktif) ZenAudio.playSoftChime();
 
     const ketik = tambahIndikatorKetik();
     try {
@@ -629,20 +671,23 @@ if (chat) {
         body: JSON.stringify({ pesan: teks, riwayat: riwayat.slice(-10) })
       });
       const d = await r.json();
-      await new Promise(s => setTimeout(s, 700));
+      await new Promise(s => setTimeout(s, 550));
       ketik.remove();
-      tambah(d.balasan, 'bot', d.konten, d.saran);
-      riwayat.push({ role: 'user', text: teks }, { role: 'assistant', text: d.balasan });
-      if (d.krisis) {
+
+      const teksBalasan = (d && d.balasan) ? d.balasan : 'Aku di sini mendengarkanmu.';
+      tambah(teksBalasan, 'bot', d ? d.konten : '', d ? d.saran : []);
+
+      if (r.ok && d && d.balasan) {
+        riwayat.push({ role: 'user', text: teks }, { role: 'assistant', text: d.balasan });
+      }
+      if (d && d.krisis) {
         bantuan.hidden = false;
         bantuan.scrollIntoView({ behavior: 'smooth' });
       }
-      if (d.popup && window.tampilPopupVideo) {
+      if (d && d.popup && window.tampilPopupVideo) {
         setTimeout(() => window.tampilPopupVideo(d.popup), 1100);
       }
-      if (suaraChatAktif) {
-        ZenAudio.playSoftChime();
-      }
+      if (suaraChatAktif) ZenAudio.playSoftChime();
     } catch (e) {
       ketik.remove();
       tambah('Maaf, ada kendala koneksi sebentar. Coba kirim ulang ya.', 'bot');
@@ -658,35 +703,54 @@ if (chat) {
       if (!t) return;
       input.value = '';
       input.style.height = 'auto';
-      if (hitungKarakter) hitungKarakter.textContent = '0 / 1000 karakter';
+      if (hitungKarakter) {
+        hitungKarakter.textContent = '0 / 1000 karakter';
+        hitungKarakter.classList.remove('mendekati-batas');
+      }
       kirim(t);
     });
   }
 
-  input.addEventListener('keydown', ev => {
-    if (ev.key === 'Enter' && !ev.shiftKey) {
-      ev.preventDefault();
-      formChat.requestSubmit();
-    }
-  });
+  if (input && formChat) {
+    input.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault();
+        formChat.requestSubmit();
+      }
+    });
+  }
 
-  // Mood chips cepat
   document.querySelectorAll('#cepat .chip').forEach(b => {
     b.addEventListener('click', () => {
       kirim(b.dataset.teks);
-      // Efek visual lembut pada hero
       const hero = document.querySelector('.hero.langit');
       if (hero) {
         hero.classList.add('aura-perubahan');
-        setTimeout(() => hero.classList.remove('aura-perubahan'), 1000);
+        setTimeout(() => hero.classList.remove('aura-perubahan'), 900);
       }
     });
   });
 
-  // Tombol Hapus / Mulai Ulang Chat
   if (btnHapusChat) {
+    let resetArmed = false;
+    let resetTimer = null;
+    const labelSpan = btnHapusChat.querySelector('span');
+    const defaultLabel = labelSpan ? labelSpan.textContent : 'Mulai Ulang';
+
     btnHapusChat.addEventListener('click', async () => {
-      if (!confirm('Mulai ulang percakapan dengan Rilis dari awal?')) return;
+      if (!resetArmed) {
+        resetArmed = true;
+        if (labelSpan) labelSpan.textContent = 'Klik lagi untuk ulang';
+        resetTimer = setTimeout(() => {
+          resetArmed = false;
+          if (labelSpan) labelSpan.textContent = defaultLabel;
+        }, 3500);
+        return;
+      }
+      clearTimeout(resetTimer);
+      resetArmed = false;
+      if (labelSpan) labelSpan.textContent = defaultLabel;
+
       try {
         const response = await fetch('chat.php', {
           method: 'POST',
@@ -698,15 +762,15 @@ if (chat) {
         if (!hasil.reset) throw new Error('Respons reset tidak valid.');
         chat.innerHTML = '';
         riwayat.length = 0;
+        bantuan.hidden = true;
         tambah('Hai, aku Rilis. Di sini kamu boleh cerita apa saja tanpa dinilai. Hari ini rasanya bagaimana?', 'bot');
-        tampilToast('Sesi curhat berhasil disegarkan ✨', 'sukses');
+        tampilToast('Sesi curhat berhasil disegarkan', 'sukses');
       } catch (e) {
         tampilToast('Sesi belum berhasil dimulai ulang. Coba lagi sebentar ya.', 'salah');
       }
     });
   }
 
-  // Interaktif Lepaskan Tulisan (Partikel debu bintang & hembusan angin)
   const btnLepas = document.getElementById('btnLepas');
   if (btnLepas) {
     btnLepas.addEventListener('click', () => {
@@ -717,8 +781,6 @@ if (chat) {
         return;
       }
       cekRisiko(teks);
-
-      // Mainkan suara hembusan angin pelepasan
       ZenAudio.playBreeze();
 
       const wadah = document.getElementById('melayang');
@@ -738,7 +800,6 @@ if (chat) {
         setTimeout(() => s.remove(), 4500);
       });
 
-      // Partikel kilau bintang tambahan
       for (let k = 0; k < 18; k++) {
         const bintang = document.createElement('span');
         bintang.className = 'partikel-bintang';
@@ -753,9 +814,12 @@ if (chat) {
 
       input.value = '';
       input.style.height = 'auto';
-      if (hitungKarakter) hitungKarakter.textContent = '0 / 1000 karakter';
+      if (hitungKarakter) {
+        hitungKarakter.textContent = '0 / 1000 karakter';
+        hitungKarakter.classList.remove('mendekati-batas');
+      }
 
-      tampilToast('🍃 Beban pikiranmu telah dilepaskan dan tidak tersimpan di mana pun.', 'sukses');
+      tampilToast('Beban pikiranmu telah dilepaskan dan tidak tersimpan di mana pun.', 'sukses');
 
       setTimeout(() => {
         tambah('Tulisanmu sudah kamu lepaskan. Menuliskan apa yang mengganjal adalah langkah berani untuk meringankan dada. Mau cerita lagi, atau butuh waktu istirahat?', 'bot');
@@ -763,7 +827,6 @@ if (chat) {
     });
   }
 
-  // Pesan sambutan awal Rilis
   tambah('Hai, aku Rilis. Di sini kamu boleh cerita apa saja tanpa dinilai. Hari ini rasanya bagaimana?', 'bot');
 }
 
@@ -783,6 +846,7 @@ if (lingkaran) {
   const btnSuaraNapas = document.getElementById('btnSuaraNapas');
   const labelSuaraNapas = document.getElementById('labelSuaraNapas');
   const btnModeZen = document.getElementById('btnModeZen');
+  const labelModeZen = document.getElementById('labelModeZen');
   const areaNapas = document.getElementById('areaNapas');
   const auraNapas = document.getElementById('auraNapas');
   const metodeButtons = document.querySelectorAll('.btn-metode-napas');
@@ -799,30 +863,30 @@ if (lingkaran) {
     '478': {
       nama: 'Metode 4-7-8',
       fase: [
-        { nama: 'Tarik Napas', sub: 'Perlahan lewat hidung', detik: 4, skala: 1.15, warna: 'rgba(59, 130, 246, 0.4)' },
-        { nama: 'Tahan Napas', sub: 'Pertahankan dengan tenang', detik: 7, skala: 1.15, warna: 'rgba(245, 158, 11, 0.4)' },
-        { nama: 'Hembuskan', sub: 'Lepaskan perlahan lewat mulut', detik: 8, skala: 0.58, warna: 'rgba(16, 185, 129, 0.4)' }
+        { nama: 'Tarik Napas', sub: 'Perlahan lewat hidung', detik: 4, skala: 1.15, warna: 'rgba(140, 179, 151, 0.42)' },
+        { nama: 'Tahan Napas', sub: 'Pertahankan dengan tenang', detik: 7, skala: 1.15, warna: 'rgba(212, 169, 111, 0.38)' },
+        { nama: 'Hembuskan', sub: 'Lepaskan perlahan lewat mulut', detik: 8, skala: 0.58, warna: 'rgba(113, 148, 128, 0.35)' }
       ],
       deskripsi: '<strong>Teknik 4-7-8</strong>: Tarik napas lembut lewat hidung (4 detik), tahan di dada dengan santai (7 detik), lalu hembuskan perlahan lewat mulut (8 detik). Sangat ampuh untuk meredakan gelisah dan membantu tidur lelap.'
     },
     'box': {
       nama: 'Box Breathing (4-4-4-4)',
       fase: [
-        { nama: 'Tarik Napas', sub: 'Isi paru-paru penuh', detik: 4, skala: 1.15, warna: 'rgba(59, 130, 246, 0.4)' },
-        { nama: 'Tahan', sub: 'Jaga ketenangan tubuh', detik: 4, skala: 1.15, warna: 'rgba(245, 158, 11, 0.4)' },
-        { nama: 'Hembuskan', sub: 'Keluarkan secara stabil', detik: 4, skala: 0.58, warna: 'rgba(16, 185, 129, 0.4)' },
-        { nama: 'Tahan Kosong', sub: 'Biarkan tubuh rileks', detik: 4, skala: 0.58, warna: 'rgba(139, 92, 246, 0.4)' }
+        { nama: 'Tarik Napas', sub: 'Isi paru-paru penuh', detik: 4, skala: 1.15, warna: 'rgba(140, 179, 151, 0.42)' },
+        { nama: 'Tahan', sub: 'Jaga ketenangan tubuh', detik: 4, skala: 1.15, warna: 'rgba(212, 169, 111, 0.38)' },
+        { nama: 'Hembuskan', sub: 'Keluarkan secara stabil', detik: 4, skala: 0.58, warna: 'rgba(113, 148, 128, 0.35)' },
+        { nama: 'Tahan Kosong', sub: 'Biarkan tubuh rileks', detik: 4, skala: 0.58, warna: 'rgba(182, 168, 134, 0.32)' }
       ],
-      deskripsi: '<strong>Box Breathing</strong>: Tarik (4s) - Tahan (4s) - Hembus (4s) - Tahan Kosong (4s). Teknik kendali stres yang digunakan untuk menstabilkan detak jantung dan memulihkan fokus mental dengan cepat.'
+      deskripsi: '<strong>Box Breathing</strong>: Tarik (4s) - Tahan (4s) - Hembus (4s) - Tahan Kosong (4s). Teknik kendali stres untuk menstabilkan detak jantung dan memulihkan fokus mental dengan cepat.'
     },
     'quick': {
       nama: 'Napas Cepat (4-2-4)',
       fase: [
-        { nama: 'Tarik Napas', sub: 'Ambil udara segar', detik: 4, skala: 1.15, warna: 'rgba(59, 130, 246, 0.4)' },
-        { nama: 'Tahan Sejenak', sub: 'Tenangkan pikiran', detik: 2, skala: 1.15, warna: 'rgba(245, 158, 11, 0.4)' },
-        { nama: 'Hembuskan', sub: 'Buang rasa sesak', detik: 4, skala: 0.58, warna: 'rgba(16, 185, 129, 0.4)' }
+        { nama: 'Tarik Napas', sub: 'Ambil udara segar', detik: 4, skala: 1.15, warna: 'rgba(140, 179, 151, 0.42)' },
+        { nama: 'Tahan Sejenak', sub: 'Tenangkan pikiran', detik: 2, skala: 1.15, warna: 'rgba(212, 169, 111, 0.38)' },
+        { nama: 'Hembuskan', sub: 'Buang rasa sesak', detik: 4, skala: 0.58, warna: 'rgba(113, 148, 128, 0.35)' }
       ],
-      deskripsi: '<strong>Napas Cepat 4-2-4</strong>: Tarik (4s) - Tahan (2s) - Hembuskan (4s). Cocok saat kamu tiba-tiba diserang rasa panik, gugup menjelang presentasi, atau dada terasa berat.'
+      deskripsi: '<strong>Napas Cepat 4-2-4</strong>: Tarik (4s) - Tahan (2s) - Hembuskan (4s). Cocok saat kamu tiba-tiba merasa panik, gugup menjelang presentasi, atau dada terasa sesak.'
     }
   };
 
@@ -830,7 +894,6 @@ if (lingkaran) {
     labelSuaraNapas.textContent = loncengAktif ? 'Aktif' : 'Mati';
   }
 
-  // Render indikator tahapan secara dinamis
   function renderTahapanBar() {
     if (!faseNapasBar) return;
     const cfg = konfigurasiMetode[metodeAktif];
@@ -848,11 +911,9 @@ if (lingkaran) {
   }
   renderTahapanBar();
 
-  // Pilihan Tab Metode
   metodeButtons.forEach(btnTab => {
     btnTab.addEventListener('click', () => {
       if (jalan) {
-        if (!confirm('Mengganti teknik akan mengulang sesi latihan saat ini. Lanjutkan?')) return;
         hentikanLatihan();
       }
       metodeButtons.forEach(b => {
@@ -870,34 +931,41 @@ if (lingkaran) {
     });
   });
 
-  // Toggle Lonceng Meditasi
   if (btnSuaraNapas) {
     btnSuaraNapas.addEventListener('click', () => {
       loncengAktif = !loncengAktif;
       localStorage.setItem('napas_lonceng', loncengAktif ? 'aktif' : 'mati');
       if (labelSuaraNapas) labelSuaraNapas.textContent = loncengAktif ? 'Aktif' : 'Mati';
-      tampilToast(`Lonceng mangkuk meditasi: ${loncengAktif ? 'Aktif 🔔' : 'Mati 🔕'}`, 'info');
+      tampilToast(`Lonceng mangkuk meditasi: ${loncengAktif ? 'Aktif' : 'Mati'}`, 'info');
       if (loncengAktif) ZenAudio.playSingingBowl();
     });
   }
 
-  // Toggle Mode Zen (Layar Fokus Penuh)
+  function setModeZen(aktif) {
+    modeZenAktif = aktif;
+    document.body.classList.toggle('mode-zen-aktif', modeZenAktif);
+    if (areaNapas) areaNapas.classList.toggle('zen-fokus', modeZenAktif);
+    if (btnModeZen) btnModeZen.classList.toggle('aktif', modeZenAktif);
+    if (labelModeZen) labelModeZen.textContent = modeZenAktif ? 'Keluar Mode Zen' : 'Mode Zen';
+  }
+
   if (btnModeZen && areaNapas) {
     btnModeZen.addEventListener('click', () => {
-      modeZenAktif = !modeZenAktif;
-      document.body.classList.toggle('mode-zen-aktif', modeZenAktif);
-      areaNapas.classList.toggle('zen-fokus', modeZenAktif);
-      btnModeZen.classList.toggle('aktif', modeZenAktif);
-      btnModeZen.textContent = modeZenAktif ? '✕ Keluar Mode Zen' : '🧘 Mode Zen';
-      tampilToast(modeZenAktif ? 'Mode Zen aktif. Fokuskan seluruh perhatian pada napasmu.' : 'Kembali ke tampilan normal.', 'info');
+      setModeZen(!modeZenAktif);
+      tampilToast(modeZenAktif ? 'Mode Zen aktif. Tekan Esc untuk keluar.' : 'Kembali ke tampilan normal.', 'info');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modeZenAktif) {
+        setModeZen(false);
+        tampilToast('Kembali ke tampilan normal.', 'info');
+      }
     });
   }
 
   function setTahapAktif(index) {
     const items = faseNapasBar ? faseNapasBar.querySelectorAll('.tahap-item') : [];
     items.forEach((el, idx) => {
-      if (idx === index) el.classList.add('aktif');
-      else el.classList.remove('aktif');
+      el.classList.toggle('aktif', idx === index);
     });
   }
 
@@ -926,11 +994,10 @@ if (lingkaran) {
       hitunganPutaran++;
       if (angkaPutaran) angkaPutaran.textContent = hitunganPutaran;
       if (hitunganPutaran % 4 === 0) {
-        tampilToast(`Hebat! Kamu telah menyelesaikan ${hitunganPutaran} siklus pernapasan 🌸`, 'sukses');
+        tampilToast(`Hebat! Kamu telah menyelesaikan ${hitunganPutaran} siklus pernapasan`, 'sukses');
       }
     }
 
-    // Mainkan lonceng meditasi
     if (loncengAktif) {
       ZenAudio.playSingingBowl();
     }
@@ -943,7 +1010,6 @@ if (lingkaran) {
     lingkaran.style.transitionDuration = current.detik + 's';
     lingkaran.style.transform = 'scale(' + current.skala + ')';
 
-    // Efek aura cahaya menyesuaikan
     if (auraNapas) {
       auraNapas.style.background = current.warna;
       auraNapas.style.transition = `background ${current.detik}s ease-in-out`;
@@ -954,8 +1020,10 @@ if (lingkaran) {
 
   function hentikanLatihan() {
     jalan = false;
-    btn.innerHTML = '<span class="ikon-tombol-napas">▶</span> <span class="teks-tombol-napas">Mulai Latihan Napas</span>';
+    const teksTombol = btn.querySelector('.teks-tombol-napas');
+    if (teksTombol) teksTombol.textContent = 'Mulai Latihan Napas';
     btn.classList.remove('aktif');
+    if (areaNapas) areaNapas.classList.remove('sedang-latihan');
     clearTimeout(timerFase);
     clearInterval(timerDetik);
     aba.textContent = 'Siap?';
@@ -971,49 +1039,45 @@ if (lingkaran) {
   btn.addEventListener('click', () => {
     jalan = !jalan;
     if (jalan) {
-      btn.innerHTML = '<span class="ikon-tombol-napas">⏸</span> <span class="teks-tombol-napas">Selesaikan Latihan</span>';
+      const teksTombol = btn.querySelector('.teks-tombol-napas');
+      if (teksTombol) teksTombol.textContent = 'Selesaikan Latihan';
       btn.classList.add('aktif');
+      if (areaNapas) areaNapas.classList.add('sedang-latihan');
       hitunganPutaran = 0;
       if (angkaPutaran) angkaPutaran.textContent = '0';
       if (infoPutaran) infoPutaran.hidden = false;
       putar(0);
     } else {
       hentikanLatihan();
-      tampilToast('Latihan napas selesai. Semoga dadamu terasa lebih lega 🌿', 'sukses');
+      tampilToast('Latihan napas selesai. Semoga dadamu terasa lebih lega', 'sukses');
     }
   });
 }
 
 /* ==========================================================
-   6. DINDING HARAPAN - LIVE SEARCH, PELUK & SALIN
+   6. DINDING HARAPAN & PESANKU - COUNTER, SEARCH, PELUK & SALIN
    ========================================================== */
 document.addEventListener('DOMContentLoaded', () => {
-  // Live Character Counter pada Form Dinding & Pesanku
   const textareaDinding = document.getElementById('isi');
   const counterDinding = document.getElementById('counterDinding');
   if (textareaDinding && counterDinding) {
     const updateCounter = () => {
       const len = textareaDinding.value.length;
       counterDinding.textContent = len;
-      if (len > 280) counterDinding.classList.add('mendekati-batas');
-      else counterDinding.classList.remove('mendekati-batas');
+      counterDinding.classList.toggle('mendekati-batas', len > 270);
     };
     textareaDinding.addEventListener('input', updateCounter);
     updateCounter();
   }
 
-  // Tombol 1-Click Salin Kode Baru
   const btnSalinKode = document.getElementById('btnSalinKode');
   if (btnSalinKode) {
     btnSalinKode.addEventListener('click', () => {
-      const kode = btnSalinKode.dataset.kode;
-      navigator.clipboard.writeText(kode).then(() => {
-        tampilToast(`Kode edit "${kode}" berhasil disalin ke papan klip! Simpan baik-baik ya.`, 'salin');
-      });
+      const kode = btnSalinKode.dataset.kode || '';
+      salinKeKlip(kode, `Kode edit "${kode}" berhasil disalin! Simpan baik-baik ya.`);
     });
   }
 
-  // Live Instant Search di Dinding Harapan
   const cariHarapan = document.getElementById('cariHarapan');
   const kartuHarapanList = document.querySelectorAll('.kartu-harapan');
   const pesanTidakDitemukan = document.getElementById('pesanTidakDitemukan');
@@ -1028,12 +1092,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const mood = kartu.dataset.mood || '';
         const match = isi.includes(query) || mood.includes(query);
 
-        if (match) {
-          kartu.style.display = '';
-          ditemukan++;
-        } else {
-          kartu.style.display = 'none';
-        }
+        kartu.style.display = match ? '' : 'none';
+        if (match) ditemukan++;
       });
 
       if (pesanTidakDitemukan) {
@@ -1042,53 +1102,59 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Interaksi Tombol Peluk (Reaksi Hangat dengan Partikel Hati Melayang)
-  const buttonsPeluk = document.querySelectorAll('.btn-peluk-harapan');
-  buttonsPeluk.forEach(btnP => {
+  const csrfMeta = document.querySelector('meta[name="csrf"]');
+  const csrfToken = csrfMeta ? csrfMeta.content : '';
+
+  document.querySelectorAll('.btn-peluk-harapan').forEach(btnP => {
     const id = btnP.dataset.id;
     const angkaEl = btnP.querySelector('.angka-peluk');
 
-    // Ambil data reaksi lokal
-    const disimpan = localStorage.getItem(`peluk_dinding_${id}`);
-    if (disimpan) {
-      if (angkaEl) angkaEl.textContent = disimpan;
-      btnP.classList.add('sudah-dipeluk');
-    }
-
-    btnP.addEventListener('click', (e) => {
+    btnP.addEventListener('click', async (e) => {
       e.stopPropagation();
-      let currentVal = parseInt(angkaEl ? angkaEl.textContent : 0, 10) || 0;
-      currentVal++;
-      if (angkaEl) angkaEl.textContent = currentVal;
-      localStorage.setItem(`peluk_dinding_${id}`, currentVal);
-      btnP.classList.add('sudah-dipeluk');
+      const formData = new FormData();
+      formData.append('aksi', 'peluk');
+      formData.append('id_pesan', id);
+      formData.append('csrf', csrfToken);
 
-      // Munculkan partikel hati melayang dari posisi tombol
-      const rect = btnP.getBoundingClientRect();
-      for (let h = 0; h < 6; h++) {
-        const heart = document.createElement('span');
-        heart.className = 'partikel-peluk';
-        heart.textContent = ['🫂', '❤️', '✨', '🌸'][Math.floor(Math.random() * 4)];
-        heart.style.left = (rect.left + rect.width / 2 + (Math.random() * 30 - 15)) + 'px';
-        heart.style.top = (rect.top + (Math.random() * 20 - 10)) + 'px';
-        heart.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
-        document.body.appendChild(heart);
-        setTimeout(() => heart.remove(), 1800);
+      try {
+        const resp = await fetch('dinding.php', {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: formData
+        });
+        const res = await resp.json();
+        if (res.sukses) {
+          if (angkaEl) angkaEl.textContent = res.peluk;
+          const ditambah = res.status === 'ditambah';
+          btnP.classList.toggle('sudah-dipeluk', ditambah);
+          btnP.setAttribute('aria-pressed', ditambah ? 'true' : 'false');
+
+          if (ditambah) {
+            const rect = btnP.getBoundingClientRect();
+            for (let h = 0; h < 5; h++) {
+              const heart = document.createElement('span');
+              heart.className = 'partikel-peluk';
+              heart.textContent = ['♥', '✦', '❀'][Math.floor(Math.random() * 3)];
+              heart.style.left = (rect.left + rect.width / 2 + (Math.random() * 26 - 13)) + 'px';
+              heart.style.top = (rect.top + (Math.random() * 14 - 7)) + 'px';
+              heart.style.setProperty('--dx', (Math.random() * 70 - 35) + 'px');
+              document.body.appendChild(heart);
+              setTimeout(() => heart.remove(), 1500);
+            }
+            tampilToast('Kamu mengirimkan pelukan hangat untuk pesan ini', 'sukses');
+          }
+        }
+      } catch (err) {
+        tampilToast('Kendala koneksi saat mengirim reaksi.', 'salah');
       }
-
-      tampilToast('Kamu mengirimkan pelukan hangat untuk pesan ini 🫂', 'sukses');
     });
   });
 
-  // Tombol Salin Kutipan di Dinding Harapan
-  const buttonsSalin = document.querySelectorAll('.btn-salin-harapan');
-  buttonsSalin.forEach(btnS => {
+  document.querySelectorAll('.btn-salin-harapan').forEach(btnS => {
     btnS.addEventListener('click', (e) => {
       e.stopPropagation();
       const isi = btnS.dataset.isi || '';
-      navigator.clipboard.writeText(isi).then(() => {
-        tampilToast('Kalimat penyemangat disalin ke papan klip ✨', 'salin');
-      });
+      salinKeKlip(isi, 'Kalimat penyemangat disalin ke papan klip');
     });
   });
 });

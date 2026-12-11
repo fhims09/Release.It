@@ -6,10 +6,14 @@ require 'includes/header.php';
 ?>
 <section class="hero langit">
   <div class="header-curhat">
-    <div class="status-rilis-bar">
-      <span class="status-rilis-dot" aria-hidden="true"><span class="ping-dot"></span></span>
-      <span id="sapaanWaktu" class="sapaan-waktu">Rilis siap mendengarkan</span>
-      <span class="privasi-pill" title="Obrolan bersifat sementara dan tidak disimpan ke database Release.It">🔒 Rahasia &amp; Sementara</span>
+    <div class="header-curhat-atas">
+      <div class="status-rilis-bar">
+        <span class="status-rilis-dot" aria-hidden="true"><span class="ping-dot"></span></span>
+        <span id="sapaanWaktu" class="sapaan-waktu">Rilis siap mendengarkan</span>
+      </div>
+      <span class="privasi-pill" title="Obrolan bersifat sementara dan tidak disimpan ke database Release.It">
+        <?= ui_ikon('lock') ?> Rahasia &amp; Sementara
+      </span>
     </div>
     <h1>Ceritakan saja. Rilis siap mendengarkan.</h1>
     <p class="deskripsi-curhat">
@@ -17,7 +21,7 @@ require 'includes/header.php';
       <?php if ($aiAktif): ?>
         Rilis adalah pendengar berbasis AI, bukan psikolog. Isi percakapan tidak disimpan di server Release.It, tetapi diteruskan ke penyedia AI untuk menyusun tanggapan yang hangat. Topik dan pilihan video terakhir disimpan sementara di sesi agar rekomendasi tetap relevan dan tidak sering berulang. Jangan mencantumkan nama lengkap, alamat, atau data privat lainnya.
       <?php else: ?>
-        Isi percakapan tidak disimpan. Topik dan pilihan video terakhir disimpan sementara di sesi agar rekomendasi tetap relevan dan tidak sering berulang. Rilis adalah teman virtual yang hadir untuk menemanimu melepaskan penat tanpa penghakiman.
+        Isi percakapan tidak disimpan di database. Topik dan pilihan video terakhir disimpan sementara di sesi agar rekomendasi tetap relevan dan tidak sering berulang. Rilis hadir untuk menemanimu melepaskan penat tanpa penghakiman.
       <?php endif; ?>
     </p>
   </div>
@@ -26,10 +30,12 @@ require 'includes/header.php';
     <div id="chat" class="chat" role="log" aria-live="polite" aria-label="Riwayat percakapan dengan Rilis"></div>
     <div class="chat-toolbar">
       <button type="button" class="btn-chat-toolbar" id="btnHapusChat" title="Mulai sesi obrolan baru">
-        🗑️ Mulai Ulang
+        <?= ui_ikon('refresh') ?>
+        <span>Mulai Ulang</span>
       </button>
       <button type="button" class="btn-chat-toolbar" id="btnSuaraChat" title="Bunyi notifikasi santai">
-        🔔 Suara: <span id="labelSuaraChat">Aktif</span>
+        <?= ui_ikon('bell') ?>
+        <span>Suara: <span id="labelSuaraChat">Aktif</span></span>
       </button>
     </div>
   </div>
@@ -57,20 +63,22 @@ require 'includes/header.php';
   </div>
 
   <form id="formChat" class="kirim">
-    <div class="tulis">
-      <textarea id="curhat" rows="2" maxlength="1000" placeholder="Tuliskan apa pun yang mengganjal di hatimu..." aria-label="Tulis pesan untuk Rilis"></textarea>
-      <div id="melayang" aria-hidden="true"></div>
-    </div>
-    <div class="info-tulis-bawah">
-      <span id="hitungKarakter" class="hitung-karakter">0 / 1000 karakter</span>
-      <span class="hint-tulis">Tekan <strong>Enter</strong> untuk mengirim &bull; <strong>Shift+Enter</strong> baris baru</span>
+    <div class="composer-box">
+      <div class="tulis">
+        <textarea id="curhat" rows="2" maxlength="1000" placeholder="Tuliskan apa pun yang mengganjal di hatimu..." aria-label="Tulis pesan untuk Rilis"></textarea>
+        <div id="melayang" aria-hidden="true"></div>
+      </div>
+      <div class="info-tulis-bawah">
+        <span id="hitungKarakter" class="hitung-karakter">0 / 1000 karakter</span>
+        <span class="hint-tulis">Tekan <strong>Enter</strong> untuk mengirim &bull; <strong>Shift+Enter</strong> baris baru</span>
+      </div>
     </div>
     <div class="baris-tombol-chat">
       <button class="tombol" type="submit">
-        <span class="btn-ikon">💬</span> Kirim ke Rilis
+        <?= ui_ikon('send') ?> Kirim ke Rilis
       </button>
       <button class="tombol sekunder" type="button" id="btnLepas" title="Kata-katamu akan melayang dan menghilang tanpa dikirim atau disimpan">
-        🍃 Lepaskan Tulisan
+        <?= ui_ikon('wind') ?> Lepaskan Tulisan
       </button>
     </div>
   </form>

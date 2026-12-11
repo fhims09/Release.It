@@ -63,9 +63,44 @@ SELECT 'kutipan', 'Jika rasa kosong ini terasa lama dan berat, bercerita kepada 
 WHERE NOT EXISTS (SELECT 1 FROM konten WHERE tipe = 'kutipan' AND isi = 'Jika rasa kosong ini terasa lama dan berat, bercerita kepada konselor atau orang tepercaya adalah langkah yang berani.' AND id_mood = 5);
 
 -- Migrasi fitur moderasi komunitas pada database lama
-ALTER TABLE komunitas_post
-  ADD COLUMN IF NOT EXISTS status ENUM('publik','tersembunyi') DEFAULT 'publik',
-  ADD COLUMN IF NOT EXISTS is_example TINYINT(1) DEFAULT 0;
+SET @releaseit_col_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns
+   WHERE table_schema = DATABASE() AND table_name = 'komunitas_post' AND column_name = 'status') = 0,
+  "ALTER TABLE komunitas_post ADD COLUMN status ENUM('publik','tersembunyi') DEFAULT 'publik'",
+  'SET @releaseit_noop = 1'
+);
+PREPARE releaseit_col_stmt FROM @releaseit_col_sql;
+EXECUTE releaseit_col_stmt;
+DEALLOCATE PREPARE releaseit_col_stmt;
+
+SET @releaseit_col_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns
+   WHERE table_schema = DATABASE() AND table_name = 'komunitas_post' AND column_name = 'is_example') = 0,
+  'ALTER TABLE komunitas_post ADD COLUMN is_example TINYINT(1) DEFAULT 0',
+  'SET @releaseit_noop = 1'
+);
+PREPARE releaseit_col_stmt FROM @releaseit_col_sql;
+EXECUTE releaseit_col_stmt;
+DEALLOCATE PREPARE releaseit_col_stmt;
+
+SET @releaseit_col_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns
+   WHERE table_schema = DATABASE() AND table_name = 'pesan_harapan' AND column_name = 'reaksi_peluk') = 0,
+  'ALTER TABLE pesan_harapan ADD COLUMN reaksi_peluk INT NOT NULL DEFAULT 0',
+  'SET @releaseit_noop = 1'
+);
+PREPARE releaseit_col_stmt FROM @releaseit_col_sql;
+EXECUTE releaseit_col_stmt;
+DEALLOCATE PREPARE releaseit_col_stmt;
+
+CREATE TABLE IF NOT EXISTS pesan_harapan_peluk (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  id_pesan INT NOT NULL,
+  kunci_sesi VARCHAR(64) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_peluk (id_pesan, kunci_sesi),
+  FOREIGN KEY (id_pesan) REFERENCES pesan_harapan(id) ON DELETE CASCADE
+);
 
 SET @releaseit_index_sql = IF(
   (SELECT COUNT(*) FROM information_schema.statistics

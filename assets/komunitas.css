@@ -1,7 +1,7 @@
 .aksi-moderasi-post {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 
@@ -15,17 +15,19 @@
   display: inline-block;
   border-radius: 999px;
   padding: 2px 8px;
-  font-size: 0.78em;
+  font-size: 0.76em;
 }
 
 .bantuan-komunitas {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border: 1px solid rgba(218, 183, 128, 0.17);
-  border-left: 3px solid #D4A96F;
-  border-radius: 8px;
-  color: #C0C2B5;
-  background: rgba(218, 183, 128, 0.055);
+  margin-top: 0.85rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid rgba(226, 190, 137, 0.18);
+  border-left: 3px solid var(--cahaya);
+  border-radius: 9px;
+  color: var(--redup);
+  background: rgba(212, 172, 119, 0.06);
+  font-size: 0.9rem;
+  line-height: 1.55;
 }
 
 .paginasi-komunitas {
@@ -33,7 +35,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin: 24px 0;
-  color: #dbeafe;
+  gap: 0.85rem;
+  margin: 2rem 0 0.5rem;
+  color: var(--redup);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
 }

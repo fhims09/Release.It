@@ -21,8 +21,18 @@ CREATE TABLE pesan_harapan (
   id_mood INT NOT NULL,
   kode_edit VARCHAR(10) NOT NULL UNIQUE,
   status ENUM('pending','disetujui') DEFAULT 'pending',
+  reaksi_peluk INT NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (id_mood) REFERENCES mood(id)
+);
+
+CREATE TABLE IF NOT EXISTS pesan_harapan_peluk (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  id_pesan INT NOT NULL,
+  kunci_sesi VARCHAR(64) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_peluk (id_pesan, kunci_sesi),
+  FOREIGN KEY (id_pesan) REFERENCES pesan_harapan(id) ON DELETE CASCADE
 );
 
 CREATE TABLE admin (

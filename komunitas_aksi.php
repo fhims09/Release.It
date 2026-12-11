@@ -16,7 +16,7 @@ $aksi = $_POST['aksi'] ?? $_GET['aksi'] ?? '';
 
 // 1. LOGOUT
 if ($aksi === 'logout') {
-    cek_csrf();
+    cek_csrf($isAjax);
     unset($_SESSION['pengguna']);
     session_regenerate_id(true);
     if ($isAjax) {
@@ -28,7 +28,7 @@ if ($aksi === 'logout') {
 
 // 2. LOGIN PENGGUNA
 if ($aksi === 'login') {
-    cek_csrf();
+    cek_csrf($isAjax);
     $sekarang = time();
     $gagal = array_values(array_filter($_SESSION['komunitas_login_gagal'] ?? [], fn($w) => $sekarang - $w < 900));
     if (count($gagal) >= 5) {
@@ -71,7 +71,7 @@ if ($aksi === 'login') {
 
 // 3. DAFTAR AKUN BARU
 if ($aksi === 'daftar') {
-    cek_csrf();
+    cek_csrf($isAjax);
     $username = strtolower(trim($_POST['username'] ?? ''));
     $nama = trim($_POST['nama'] ?? '');
     $password = $_POST['password'] ?? '';
@@ -126,7 +126,7 @@ if ($aksi === 'daftar') {
 
 // 4. BUAT POSTINGAN BARU
 if ($aksi === 'post_baru') {
-    cek_csrf();
+    cek_csrf($isAjax);
 
     // Anti-bot jebakan
     if (!empty($_POST['website'])) {
@@ -152,8 +152,10 @@ if ($aksi === 'post_baru') {
     $mau_anonim = !empty($_POST['is_anonim']);
     $alias_input = trim($_POST['alias_anonim'] ?? '');
 
-    if (!$id_topik) {
-        $msg = 'Silakan pilih ruang topik cerita terlebih dahulu.';
+    $cekTopik = $pdo->prepare("SELECT id FROM komunitas_topik WHERE id = ?");
+    $cekTopik->execute([$id_topik]);
+    if (!$id_topik || !$cekTopik->fetch()) {
+        $msg = 'Silakan pilih ruang topik cerita yang valid terlebih dahulu.';
         if ($isAjax) respon_json(['sukses' => false, 'pesan' => $msg], 400);
         header('Location: komunitas.php?error=topik_tidak_valid');
         exit;
@@ -216,7 +218,7 @@ if ($aksi === 'post_baru') {
 
 // 5. BUAT BALASAN / DUKUNGAN PADA POSTINGAN
 if ($aksi === 'balas_post') {
-    cek_csrf();
+    cek_csrf($isAjax);
 
     $sekarang = time();
     $waktuBalas = array_values(array_filter($_SESSION['komunitas_balas'] ?? [], fn($w) => $sekarang - $w < 3600));
@@ -238,8 +240,8 @@ if ($aksi === 'balas_post') {
         exit;
     }
 
-    // Pastikan post tujuan ada
-    $cekPost = $pdo->prepare("SELECT id FROM komunitas_post WHERE id = ?");
+    // Pastikan post tujuan ada dan publik
+    $cekPost = $pdo->prepare("SELECT id FROM komunitas_post WHERE id = ? AND status = 'publik'");
     $cekPost->execute([$id_post]);
     if (!$cekPost->fetch()) {
         $msg = 'Postingan tidak ditemukan.';
@@ -294,7 +296,7 @@ if ($aksi === 'balas_post') {
 
 // 6. KIRIM REAKSI (PELUK, SEMANGAT, RELATE)
 if ($aksi === 'reaksi') {
-    cek_csrf();
+    cek_csrf(true);
 
     $id_post = (int)($_POST['id_post'] ?? 0);
     $tipe = $_POST['tipe'] ?? '';
@@ -304,8 +306,14 @@ if ($aksi === 'reaksi') {
         respon_json(['sukses' => false, 'pesan' => 'Data reaksi tidak valid.'], 400);
     }
 
+    $cekPostPublik = $pdo->prepare("SELECT id FROM komunitas_post WHERE id = ? AND status = 'publik'");
+    $cekPostPublik->execute([$id_post]);
+    if (!$cekPostPublik->fetch()) {
+        respon_json(['sukses' => false, 'pesan' => 'Postingan tidak ditemukan.'], 404);
+    }
+
     // Gunakan hash sesi untuk mencegah spamming reaksi berulang kali
-    $kunciSesi = hash('sha256', session_id() . ($_SERVER['REMOTE_ADDR'] ?? 'local'));
+    $kunciSesi = kunci_sesi_klien();
 
     // Cek apakah sudah pernah bereaksi dengan tipe yang sama
     $cek = $pdo->prepare("SELECT id FROM komunitas_reaksi WHERE id_post = ? AND tipe = ? AND kunci_sesi = ?");
@@ -342,49 +350,64 @@ if ($aksi === 'reaksi') {
 
 // 7. EDIT/HAPUS POSTINGAN MILIK SENDIRI
 if ($aksi === 'ubah_post') {
-    cek_csrf();
+    cek_csrf($isAjax);
     $userAktif = pengguna_aktif();
     $id_post = (int)($_POST['id_post'] ?? 0);
     $judul = trim($_POST['judul'] ?? '');
     $isi = trim($_POST['isi'] ?? '');
     if (!$userAktif) {
+        if ($isAjax) respon_json(['sukses' => false, 'pesan' => 'Masuk ke akun dulu untuk mengubah cerita.'], 401);
         header('Location: komunitas.php?error=masuk_untuk_mengelola');
         exit;
     }
     $cek = $pdo->prepare("SELECT id FROM komunitas_post WHERE id=? AND id_pengguna=?");
     $cek->execute([$id_post, $userAktif['id']]);
     if (!$cek->fetch()) {
+        if ($isAjax) respon_json(['sukses' => false, 'pesan' => 'Cerita itu tidak dapat kamu kelola.'], 403);
         header('Location: komunitas.php?error=tidak_diizinkan');
         exit;
     }
     if (mb_strlen($judul) < 3 || mb_strlen($judul) > 150 || mb_strlen($isi) < 5 || mb_strlen($isi) > 2500) {
+        if ($isAjax) respon_json(['sukses' => false, 'pesan' => 'Judul harus 3-150 karakter dan isi cerita 5-2500 karakter.'], 400);
         header('Location: komunitas.php?error=isi_edit_tidak_valid');
         exit;
     }
     $pdo->prepare("UPDATE komunitas_post SET judul=?, isi=? WHERE id=? AND id_pengguna=?")
         ->execute([$judul, $isi, $id_post, $userAktif['id']]);
+    if ($isAjax) {
+        respon_json([
+            'sukses' => true,
+            'pesan' => 'Cerita berhasil diperbarui.',
+            'post' => ['id' => $id_post, 'judul' => $judul, 'isi' => $isi],
+            'bantuan' => teks_berisiko($judul . ' ' . $isi)
+        ]);
+    }
     header('Location: komunitas.php?pesan=edit_sukses#post-' . $id_post);
     exit;
 }
 
 if ($aksi === 'hapus_post') {
-    cek_csrf();
+    cek_csrf($isAjax);
     $userAktif = pengguna_aktif();
     $id_post = (int)($_POST['id_post'] ?? 0);
     if (!$userAktif) {
+        if ($isAjax) respon_json(['sukses' => false, 'pesan' => 'Masuk ke akun dulu untuk menghapus cerita.'], 401);
         header('Location: komunitas.php?error=masuk_untuk_mengelola');
         exit;
-    } else {
-        $pdo->prepare("DELETE FROM komunitas_post WHERE id=? AND id_pengguna=?")
-            ->execute([$id_post, $userAktif['id']]);
-        header('Location: komunitas.php?pesan=hapus_sukses');
     }
+    $stHapus = $pdo->prepare("DELETE FROM komunitas_post WHERE id=? AND id_pengguna=?");
+    $stHapus->execute([$id_post, $userAktif['id']]);
+    if ($isAjax) {
+        if ($stHapus->rowCount() > 0) respon_json(['sukses' => true, 'pesan' => 'Cerita berhasil dihapus.']);
+        respon_json(['sukses' => false, 'pesan' => 'Cerita tidak ditemukan atau bukan milikmu.'], 403);
+    }
+    header('Location: komunitas.php?pesan=hapus_sukses');
     exit;
 }
 
 // 8. LAPORKAN POSTINGAN UNTUK DITINJAU MODERATOR
 if ($aksi === 'laporkan') {
-    cek_csrf();
+    cek_csrf($isAjax);
     $id_post = (int)($_POST['id_post'] ?? 0);
     $alasan = trim($_POST['alasan'] ?? '');
     if (!$id_post || mb_strlen($alasan) < 3 || mb_strlen($alasan) > 500) {
@@ -392,8 +415,8 @@ if ($aksi === 'laporkan') {
         header('Location: komunitas.php?error=laporan_tidak_valid');
         exit;
     }
-    $kunci = hash('sha256', session_id() . ($_SERVER['REMOTE_ADDR'] ?? 'local'));
-    $cek = $pdo->prepare("SELECT id FROM komunitas_post WHERE id=?");
+    $kunci = kunci_sesi_klien();
+    $cek = $pdo->prepare("SELECT id FROM komunitas_post WHERE id=? AND status='publik'");
     $cek->execute([$id_post]);
     if (!$cek->fetch()) respon_json(['sukses' => false, 'pesan' => 'Postingan tidak ditemukan.'], 404);
     $userAktif = pengguna_aktif();

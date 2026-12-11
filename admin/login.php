@@ -1,5 +1,6 @@
 <?php
 require '../config/koneksi.php';
+if (!empty($_SESSION['admin'])) { header('Location: index.php'); exit; }
 $base = '../'; $judul = 'Login admin'; $error = '';
 
 // Pembatasan percobaan login: maksimal 5 kegagalan per IP dalam 15 menit
@@ -7,7 +8,7 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS login_gagal (
     id INT AUTO_INCREMENT PRIMARY KEY, ip VARCHAR(45) NOT NULL, waktu DATETIME NOT NULL, INDEX (ip, waktu))");
 $ip = $_SERVER['REMOTE_ADDR'] ?? '0';
 $pdo->exec("DELETE FROM login_gagal WHERE waktu < NOW() - INTERVAL 1 DAY");
-$s = $pdo->prepare("SELECT COUNT(*) FROM login_gagal WHERE ip = ? AND waktu > NOW() - INTERVAL 0 MINUTE");
+$s = $pdo->prepare("SELECT COUNT(*) FROM login_gagal WHERE ip = ? AND waktu > NOW() - INTERVAL 15 MINUTE");
 $s->execute([$ip]);
 $terkunci = (int)$s->fetchColumn() >= 5;
 
@@ -31,14 +32,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 require '../includes/header.php';
 ?>
-<section class="hero">
-  <h1>Masuk admin</h1>
-  <?php if ($error): ?><div class="info salah"><?= e($error) ?></div><?php endif; ?>
-  <form method="post" class="form">
-    <?= csrf_field() ?>
-    <label for="username">Username</label><input id="username" name="username" required>
-    <label for="password">Password</label><input id="password" name="password" type="password" required>
-    <button class="tombol">Masuk</button>
-  </form>
+<section class="hero hero-pesanku">
+  <div class="header-pesanku">
+    <h1>Masuk admin</h1>
+    <p>Akses panel kurasi konten, respons Rilis, dan moderasi ruang publik.</p>
+  </div>
+  <?php if ($error): ?><div class="info salah" role="alert"><?= e($error) ?></div><?php endif; ?>
+  <div class="kartu kartu-kelola-pesan">
+    <form method="post" class="form">
+      <?= csrf_field() ?>
+      <div class="grup-input">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" required>
+      </div>
+      <div class="grup-input">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="baris-tombol-edit-pesan">
+        <button class="tombol" type="submit">Masuk</button>
+      </div>
+    </form>
+  </div>
 </section>
 <?php require '../includes/footer.php'; ?>
