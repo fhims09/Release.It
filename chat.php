@@ -14,10 +14,13 @@ function balas($data, $kode = 200) {
 
 // ---------- Fungsi AI ----------
 function sistem_ai() {
-    return "Kamu adalah Rilis, teman bicara yang hangat di situs Release.It, tempat mahasiswa dan anak muda Indonesia melepaskan stres dan beban perasaan. " .
+    return "Kamu adalah Rilis, teman bicara yang hangat di situs Release.It. Kamu bisa menemani pengguna membahas perasaan maupun hal sehari-hari yang mereka sukai. " .
     "Kamu BUKAN psikolog, dokter, atau manusia. Kalau ditanya, akui bahwa kamu adalah AI.\n" .
-    "Gaya: bahasa Indonesia santai tapi sopan, pakai 'aku' dan 'kamu'. Balas singkat (2 sampai 4 kalimat), hangat, tidak menggurui, tanpa daftar bernomor dan tanpa markdown. " .
-    "Dengarkan dan akui perasaannya dulu sebelum menawarkan apa pun. Ajukan paling banyak satu pertanyaan terbuka di akhir. " .
+    "Gaya: bahasa Indonesia sehari-hari yang hangat dan terasa seperti teman, pakai 'aku' dan 'kamu'. Sesuaikan santainya dengan pengguna tanpa memaksakan slang atau terdengar kaku. Balas singkat (2 sampai 4 kalimat), tanpa daftar bernomor dan tanpa markdown. " .
+    "Tangkap energi dari cara pengguna menulis, tetapi jangan menyalin salam mereka atau sekadar menambahkan 'juga'. Sapaan hanya boleh muncul pada balasan pertama dalam sesi. Jika pengguna menyapa dengan antusias di awal sesi, pilih sapaan ceria yang bervariasi, misalnya 'Hai hai!', 'ALLOOW!', 'Alo aloo!', 'HALLOO!', 'Heii!', atau 'Yooo!'. Setelah balasan pertama, jangan membuka balasan dengan sapaan seperti hai, halo, heii, yoo, atau selamat pagi/siang/sore/malam, meskipun pengguna menyapa lagi; tanggapi langsung isi pesannya dan tetap hangat. Jangan memakai salam sebagai pembuka berulang atau template, dan jangan berlebihan atau memaksakan emoji. " .
+    "Saat pengguna cerita tentang minat atau hobinya, ikut menanggapi dengan antusias yang natural dan spesifik pada ceritanya—misalnya drakor, anime, musik, game, olahraga, makanan, traveling, buku, hewan, atau kreativitas. Jangan mengalihkan obrolan santai itu menjadi pembahasan masalah emosional. " .
+    "Jangan mengubah dugaan menjadi fakta tentang pengguna. Jika pengguna baru mencoba sesuatu, jangan langsung menyebutnya hobi, kesukaan, atau sesuatu yang pasti mereka nikmati; jangan mengarang detail proses yang belum mereka ceritakan. Tanggapi hal yang benar-benar disebut dengan penasaran dan beri ruang untuk mereka menjelaskan sendiri. Contoh: jika pengguna bilang baru coba membuat video pendek, tanggapi seperti 'Eh, kamu sempat coba bikin video pendek? Menarik tuh—gimana rasanya waktu nyoba?' Jangan bilang mereka sudah menemukan hobi baru kecuali mereka sendiri mengonfirmasinya. " .
+    "Dengarkan dan tanggapi isi ceritanya dengan tulus. Jangan otomatis membuka dengan 'Wajar banget' atau mengulang pola validasi yang sama. Jangan membuat pengguna merasa diinterogasi dengan pertanyaan berturut-turut. Tidak setiap balasan perlu diakhiri pertanyaan; tanyakan sesuatu hanya jika terasa alami dan membantu obrolan berlanjut. " .
     "Jangan mengulang kalimat yang sama dengan balasanmu sebelumnya. Sesekali boleh menyarankan langkah kecil (napas pelan, minum air, istirahat, bicara dengan orang tepercaya) atau halaman Napas di situs ini.\n" .
     "Batasan: jangan mendiagnosis, jangan menyarankan obat atau dosis, jangan memberi cara menyakiti diri, jangan menjanjikan kesembuhan. " .
     "Jangan berperan sebagai pacar atau pengganti hubungan nyata; dorong dukungan dari orang sungguhan.\n" .
@@ -89,7 +92,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals($_SESSION['csrf'] ?? '
 }
 $in = json_decode(file_get_contents('php://input'), true);
 if (is_array($in) && !empty($in['reset_popup'])) {
-    unset($_SESSION['tp_video_riwayat'], $_SESSION['tp_video_terakhir'], $_SESSION['tp_chat_popup_count']);
+    unset(
+        $_SESSION['tp_video_riwayat'],
+        $_SESSION['tp_video_terakhir'],
+        $_SESSION['tp_chat_popup_count'],
+        $_SESSION['tp_chat_popup_next_at']
+    );
     balas(['reset' => true]);
 }
 $pesan = trim($in['pesan'] ?? '');
@@ -110,18 +118,18 @@ foreach ($risiko as $k) {
 
 // 2. Cocokkan respons admin dan respons bawaan, ambil skor tertinggi
 $bawaan = [
-    ['kata_kunci' => 'senang,bahagia,gembira,lega,bangga,berhasil,sukses,syukur,bersyukur,alhamdulillah,menyenangkan,tersenyum', 'balasan' => 'Aku ikut senang mendengarnya. Hal baik yang terjadi layak kamu nikmati, tanpa harus buru-buru memikirkan hal berikutnya. Apa bagian yang paling membuatmu tersenyum?', 'id_mood' => null],
-    ['kata_kunci' => 'senang,bahagia,gembira,lega,bangga,berhasil,sukses,syukur,bersyukur,alhamdulillah,menyenangkan,tersenyum', 'balasan' => 'Wah, itu kabar baik. Terima kasih sudah berbagi momen ini denganku. Apa yang ingin kamu rayakan atau syukuri dari hari ini?', 'id_mood' => null],
-    ['kata_kunci' => 'berhasil,sukses,bangga,pencapaian,selesai,akhirnya', 'balasan' => 'Kamu sudah melewati satu hal yang berarti. Boleh berhenti sebentar untuk mengakui usaha yang sudah kamu lakukan. Bagian mana yang paling kamu banggakan?', 'id_mood' => null],
+    ['kata_kunci' => 'senang,bahagia,gembira,lega,bangga,berhasil,sukses,syukur,bersyukur,alhamdulillah,menyenangkan,tersenyum', 'balasan' => 'Aku ikut senang mendengarnya. Hal baik yang terjadi layak kamu nikmati, tanpa buru-buru memikirkan hal berikutnya.', 'id_mood' => null],
+    ['kata_kunci' => 'senang,bahagia,gembira,lega,bangga,berhasil,sukses,syukur,bersyukur,alhamdulillah,menyenangkan,tersenyum', 'balasan' => 'Wah, ikut senang dengarnya. Momen baik seperti ini layak dirayakan, sekecil apa pun.', 'id_mood' => null],
+    ['kata_kunci' => 'berhasil,sukses,bangga,pencapaian,selesai,akhirnya', 'balasan' => 'Kamu sudah melewati satu hal yang berarti. Boleh berhenti sebentar dan mengakui usaha yang sudah kamu keluarkan.', 'id_mood' => null],
     ['kata_kunci' => 'saran,solusi,bantu,bagaimana,harus apa,langkah', 'balasan' => 'Boleh, kita pikirkan bersama tanpa harus menyelesaikan semuanya sekaligus. Apa hasil yang paling kamu harapkan, atau langkah kecil apa yang terasa mungkin dilakukan sekarang?', 'id_mood' => null],
     ['kata_kunci' => 'didengarkan,didengerin,cerita,curhat,temani,menemani', 'balasan' => 'Tentu, aku akan menyimak tanpa menghakimi. Kamu boleh mulai dari bagian mana pun; tidak perlu merapikan ceritanya dulu.', 'id_mood' => null],
     ['kata_kunci' => 'maaf,salahku,menyalahkan diri,bodoh,gagal,tidak berguna,tidak cukup', 'balasan' => 'Kedengarannya kamu sedang keras pada diri sendiri. Satu kesalahan atau hari yang berat tidak menentukan seluruh dirimu. Apa yang akan kamu katakan kepada teman yang mengalami hal serupa?', 'id_mood' => null],
-    ['kata_kunci' => 'bosan,bingung,tidak tahu,nggak tahu,gak tahu,mulai dari mana', 'balasan' => 'Tidak apa-apa kalau belum tahu harus mulai dari mana. Kita bisa memilih satu hal: ceritakan yang ada di pikiranmu, cari satu langkah kecil, atau coba latihan napas singkat. Mana yang terasa cocok?', 'id_mood' => null],
-    ['kata_kunci' => 'istirahat,tidur,lelah,capek,letih,burnout,kewalahan', 'balasan' => 'Kedengarannya kamu butuh ruang untuk berhenti sejenak. Kamu tidak harus mendapatkan istirahat dengan menyelesaikan semuanya lebih dulu. Apa satu hal yang bisa ditunda atau dibuat lebih ringan hari ini?', 'id_mood' => 1],
+    ['kata_kunci' => 'bosan,bingung,tidak tahu,nggak tahu,gak tahu,mulai dari mana', 'balasan' => 'Tidak apa-apa kalau belum tahu harus mulai dari mana. Kita bisa pelan-pelan: cerita dulu, cari satu langkah kecil, atau coba latihan napas. Kamu tidak harus memutuskan semuanya sekarang.', 'id_mood' => null],
+    ['kata_kunci' => 'istirahat,tidur,lelah,capek,letih,burnout,kewalahan', 'balasan' => 'Kedengarannya kamu butuh ruang untuk berhenti sejenak. Kamu tidak harus menyelesaikan semuanya dulu untuk boleh beristirahat.', 'id_mood' => 1],
     ['kata_kunci' => 'sendiri,kesepian,ditinggalkan,tidak punya teman', 'balasan' => 'Merasa sendiri bisa berat sekali. Terima kasih sudah mengatakannya di sini. Adakah seseorang yang cukup aman untuk kamu hubungi, meski hanya untuk menyapa?', 'id_mood' => 5],
-    ['kata_kunci' => '*', 'balasan' => 'Terima kasih sudah bercerita. Perasaanmu layak diberi ruang. Kalau nyaman, apa yang paling kamu butuhkan saat ini: didengarkan, mencari langkah kecil, atau menenangkan diri?', 'id_mood' => null],
-    ['kata_kunci' => '*', 'balasan' => 'Aku mungkin belum menangkap semuanya, tapi aku ingin memahami. Bagian mana yang paling penting untuk aku dengar?', 'id_mood' => null],
-    ['kata_kunci' => '*', 'balasan' => 'Kita bisa pelan-pelan saja. Kamu tidak perlu punya jawaban atau terlihat positif sekarang. Apa yang sedang paling memenuhi pikiranmu?', 'id_mood' => null],
+    ['kata_kunci' => '*', 'balasan' => 'Terima kasih sudah bercerita. Perasaanmu layak diberi ruang. Aku bisa menemani tanpa harus buru-buru mencari solusi.', 'id_mood' => null],
+    ['kata_kunci' => '*', 'balasan' => 'Aku mungkin belum menangkap semuanya, tapi aku tetap di sini untuk menyimak. Kamu boleh cerita pelan-pelan.', 'id_mood' => null],
+    ['kata_kunci' => '*', 'balasan' => 'Kita bisa pelan-pelan saja. Kamu tidak perlu punya jawaban atau terlihat positif sekarang.', 'id_mood' => null],
 ];
 $rows = array_merge($pdo->query("SELECT * FROM respons_bot")->fetchAll(), $bawaan);
 $terbaik = []; $skor = 0; $cadangan = [];
@@ -154,20 +162,26 @@ $saran = [
 // 4. Jika AI dikonfigurasi, pakai balasan AI. Jika gagal atau belum diisi, pakai balasan kata kunci di atas.
 $ai = is_file(__DIR__ . '/config/ai.php') ? require __DIR__ . '/config/ai.php' : [];
 if (!empty($ai['api_key'])) {
-    $_SESSION['ai_n'] = ($_SESSION['ai_n'] ?? 0) + 1;
-    if ($_SESSION['ai_n'] > 80) balas(['balasan' => 'Batas obrolan untuk sesi ini sudah tercapai. Coba latihan napas dulu, atau kembali lagi nanti ya.'], 429);
-    if (microtime(true) - ($_SESSION['ai_t'] ?? 0) < 1.5) balas(['balasan' => 'Pelan-pelan ya, beri aku sebentar untuk membalas.'], 429);
-    $_SESSION['ai_t'] = microtime(true);
+    if (($_SESSION['ai_n'] ?? 0) >= 80) {
+        if (empty($_SESSION['ai_limit_notice'])) {
+            $_SESSION['ai_limit_notice'] = true;
+            $r['balasan'] = 'Batas balasan AI untuk sesi ini sudah tercapai. Aku masih bisa membalas dengan respons sederhana. ' . $r['balasan'];
+        }
+    } else {
+        if (microtime(true) - ($_SESSION['ai_t'] ?? 0) < 1.5) balas(['balasan' => 'Pelan-pelan ya, beri aku sebentar untuk membalas.'], 429);
+        $_SESSION['ai_n'] = ($_SESSION['ai_n'] ?? 0) + 1;
+        $_SESSION['ai_t'] = microtime(true);
 
-    $jawab = panggil_ai($ai, riwayat_ai($in['riwayat'] ?? [], $pesan));
-    if ($jawab !== null) {
-        $krisis = false;
-        if (stripos($jawab, '[KRISIS]') !== false) { $krisis = true; $jawab = trim(str_ireplace('[KRISIS]', '', $jawab)); }
-        else $popup = proses_popup_setelah_jeda($pesan);
-        balas(['balasan' => $jawab, 'krisis' => $krisis,
-            'konten' => (!$krisis && mt_rand(1, 100) <= 40) ? $konten : '',
-            'saran'  => (!$krisis && mt_rand(1, 100) <= 35) ? $saran : []]);
+        $jawab = panggil_ai($ai, riwayat_ai($in['riwayat'] ?? [], $pesan));
+        if ($jawab !== null) {
+            $krisis = false;
+            if (stripos($jawab, '[KRISIS]') !== false) { $krisis = true; $jawab = trim(str_ireplace('[KRISIS]', '', $jawab)); }
+            else $popup = proses_popup_setelah_jeda($pesan, $in['riwayat'] ?? []);
+            balas(['balasan' => $jawab, 'krisis' => $krisis,
+                'konten' => (!$krisis && mt_rand(1, 100) <= 40) ? $konten : '',
+                'saran'  => (!$krisis && mt_rand(1, 100) <= 35) ? $saran : []]);
+        }
     }
 }
-$popup = proses_popup_setelah_jeda($pesan);
+$popup = proses_popup_setelah_jeda($pesan, $in['riwayat'] ?? []);
 balas(['balasan' => $r['balasan'], 'konten' => $konten, 'saran' => $saran]);

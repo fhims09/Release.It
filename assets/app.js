@@ -382,7 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           videoLatar.pause();
-        } else if (videoLatar.currentSrc) {
+        } else if (videoLatar.currentSrc && !document.body.classList.contains('vp-player-terbuka')) {
           mulaiVideo();
         }
       });

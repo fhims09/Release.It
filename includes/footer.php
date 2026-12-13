@@ -17,9 +17,9 @@
     </div>
   </div>
 </footer>
-<script src="<?= $base ?>assets/app.js?v=20261211-sanctuary"></script>
+<script src="<?= $base ?>assets/app.js?v=20261211-sanctuary-pause-background-video"></script>
 <?php if ($base === '' && ($halamanSekarang ?? basename($_SERVER['PHP_SELF'] ?? '')) === 'index.php'): ?>
-<script src="<?= $base ?>assets/topik.js?v=20261211-sanctuary"></script>
+<script src="<?= $base ?>assets/topik.js?v=20261211-sanctuary-popup-improvements"></script>
 <?php endif; ?>
 <?php if (($halamanSekarang ?? basename($_SERVER['PHP_SELF'] ?? '')) === 'komunitas.php'): ?>
 <script src="<?= $base ?>assets/komunitas.js?v=20261211-sanctuary"></script>

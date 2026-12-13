@@ -1,5 +1,4 @@
 (function () {
-  const posisi = ['atas', 'kiri', 'kanan', 'bawah'];
   let terbuka = false;
 
   function elemen(tag, kelas, teks) {
@@ -20,7 +19,8 @@
       .filter(v => v && /^[\w-]{11}$/.test(v.id))
       .filter((v, i, semua) => semua.findIndex(item => item.id === v.id) === i)
       .slice(0, 4);
-    if (video.length !== 4) return;
+    if (video.length < 2) return;
+    const posisi = video.length === 2 ? ['kiri', 'kanan'] : ['atas', 'kiri', 'kanan', 'bawah'];
 
     terbuka = true;
     const pemicu = document.activeElement;
@@ -44,6 +44,8 @@
     tambah.setAttribute('aria-hidden', 'true');
     let pemutarLapis = null;
     let pemicuPemutar = null;
+    let videoLatarPemutar = null;
+    let videoLatarSebelumnyaDiputar = false;
 
     function tutupPemutar(kembalikanFokus) {
       if (!pemutarLapis) return;
@@ -53,6 +55,16 @@
       lapisPemutar.classList.remove('tampil');
       setTimeout(() => lapisPemutar.remove(), 220);
       lapis.removeAttribute('aria-hidden');
+      document.body.classList.remove('vp-player-terbuka');
+      if (videoLatarPemutar && videoLatarSebelumnyaDiputar) {
+        videoLatarPemutar.play().catch(error => {
+          if (error.name !== 'AbortError') {
+            console.warn('Pemutaran video latar gagal dilanjutkan setelah video rekomendasi ditutup.', error);
+          }
+        });
+      }
+      videoLatarPemutar = null;
+      videoLatarSebelumnyaDiputar = false;
       if (kembalikanFokus !== false && pemicuPemutar && pemicuPemutar.isConnected) {
         pemicuPemutar.focus();
       }
@@ -82,6 +94,10 @@
       frame.title = v.judul;
       frame.allow = 'autoplay; encrypted-media; picture-in-picture';
       frame.allowFullscreen = true;
+      videoLatarPemutar = document.querySelector('.background-bintang-jatuh');
+      videoLatarSebelumnyaDiputar = Boolean(videoLatarPemutar && !videoLatarPemutar.paused && !videoLatarPemutar.ended);
+      if (videoLatarSebelumnyaDiputar) videoLatarPemutar.pause();
+      document.body.classList.add('vp-player-terbuka');
       areaVideo.appendChild(frame);
       kotak.append(headerPemutar, areaVideo);
       pemutarLapis.appendChild(kotak);
@@ -124,7 +140,7 @@
       kartu.push(tombol);
     });
 
-    grid.append(konteks, tutup, kartu[0], kartu[1], tambah, kartu[2], kartu[3]);
+    grid.append(konteks, tutup, ...kartu, tambah);
     lapis.appendChild(grid);
     document.body.appendChild(lapis);
     document.body.classList.add('vp-terbuka');

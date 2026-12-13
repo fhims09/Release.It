@@ -10,7 +10,7 @@ Project Akhir Pemrograman Web. Release.It adalah ruang curhat daring untuk mahas
 - **Lepaskan tulisan**: teks melayang dan hilang, tidak dikirim dan tidak disimpan.
 - **Ruang tenang**: latihan napas 4-7-8 dengan animasi.
 - **Komunitas**: ruang diskusi anonim/akun untuk membuat, mengubah, menghapus, melaporkan, bereaksi, dan membalas cerita; postingan dilaporkan ke halaman moderasi admin.
-- **Pilihan video topik**: setiap chat yang cocok dengan topik tertentu dapat menampilkan satu video YouTube acak dari daftar yang dikurasi di kode. Rilis menghindari video terakhir untuk topik yang sama, tetapi sesekali bisa mengulang.
+- **Pilihan video topik**: popup mencari hingga empat video YouTube berdasarkan kata kunci singkat dari topik obrolan, mencakup genre game, film, dan 92 kelompok minat tambahan seperti sains, sejarah, teknologi, seni, pekerjaan, olahraga, dan gaya hidup. Topik yang belum memiliki katalog khusus mengandalkan pencarian dinamis; jika gagal, popup dilewati daripada memakai katalog umum yang tidak cocok. Maksimal delapan kata yang cocok dengan kamus topik, dari pesan saat ini atau konteks topik langsung sebelumnya—bukan seluruh pesan atau riwayat—dikirim ke YouTube. Pencocokan otomatis masih bisa keliru mengenali kata pribadi yang kebetulan sama dengan kata kunci, jadi hindari informasi sensitif.
 - **Dinding harapan**: pesan semangat anonim dengan moderasi admin, kode edit untuk mengubah atau menghapus pesan sendiri, dan pembatas kirim (anti-spam).
 - **Halaman admin**: kelola konten (kutipan, video, gambar), respons chatbot, moderasi pesan, dan ganti password.
 - **Deteksi kata berisiko**: dijalankan di server sebelum pesan diteruskan ke AI; menampilkan informasi bantuan nyata.
@@ -39,7 +39,13 @@ Untuk database yang sudah ada, jalankan `database_tambahan_konten.sql` bila kont
 
 Catatan privasi: saat AI aktif, pesan pengguna dikirim ke penyedia layanan AI. Halaman chat menampilkan pemberitahuan ini.
 
+Untuk membatasi pemakaian API, setiap sesi server dibatasi hingga 80 upaya panggilan AI. Setelahnya, chatbot tetap membalas dengan respons sederhana; memulai ulang percakapan tidak menghapus batas pemakaian AI.
+
 Jika muncul error SSL di XAMPP, atur `curl.cainfo` di `php.ini` ke file `cacert.pem`, lalu restart Apache.
+
+## Pencarian video dinamis
+
+Rekomendasi video memakai hingga delapan kata yang cocok dengan kamus topik dari pesan saat ini atau konteks topik langsung sebelumnya. Kata lain yang tidak cocok dengan kamus, isi pesan lengkap, dan riwayat percakapan tidak dikirim ke YouTube. Kueri dinormalisasi serta disaring dari URL, email, nomor telepon, dan kata umum, lalu dikirim ke halaman pencarian publik YouTube tanpa YouTube Data API atau API key. Pencocokan otomatis tetap bisa keliru bila informasi pribadi kebetulan sama dengan kata kunci topik, jadi hindari memasukkan informasi sensitif. Judul hasil dicocokkan kembali dengan topik; genre spesifik seperti game dan film memakai pemeriksaan yang lebih ketat. Sembilan puluh dua kelompok minat tambahan memakai pencarian dinamis saja, tanpa katalog lokal generik. Server PHP harus mengaktifkan ekstensi cURL dan memiliki akses internet. Jika pencarian gagal atau hasilnya tidak dapat dibaca, katalog lokal hanya dipakai ketika topik katalog lama juga terdeteksi dan ada kecocokan isi; selain itu popup dilewati daripada menampilkan rekomendasi yang melenceng. Kegagalan pencarian dicatat pada log PHP.
 
 ## Tes integrasi lokal
 
