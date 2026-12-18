@@ -131,5 +131,6 @@ erDiagram
 
 ## Pembagian tugas
 
-- **Faris**: tampilan, `assets/style.css`, `assets/app.js`, `index.php`, `napas.php`.
-- **Fahim**: `database.sql`, `config/`, `chat.php`, `dinding.php`, `pesanku.php`, `admin/`.
+- **Fahim**: tampilan, `assets/style.css`, `assets/app.js`, `index.php`, `napas.php`.
+- **Farish**: `database.sql`, `config/`, `chat.php`, `dinding.php`, `pesanku.php`, `admin/`.
+    
