@@ -43,8 +43,10 @@ $kasusTopik = [
 
 foreach ($kasusTopik as [$slug, $pesan]) {
     $_SESSION = [];
+    pastikan(isset(deteksi_topik($pesan)[$slug]), "Topik {$slug} tidak terdeteksi.");
     $popup = proses_popup($pesan);
-    pastikan($popup !== null && $popup['slug'] === $slug, "Topik {$slug} tidak menghasilkan rekomendasi.");
+    $slugDiharapkan = pesan_masalah_hidup($pesan) ? 'pengembangan_diri' : $slug;
+    pastikan($popup !== null && $popup['slug'] === $slugDiharapkan, "Topik {$slug} tidak menghasilkan rekomendasi yang sesuai konteks.");
     pastikan(count($popup['video']) === 4, "Topik {$slug} tidak menghasilkan empat video.");
     pastikan(count(array_unique(array_column($popup['video'], 'id'))) === 4, "Topik {$slug} menghasilkan video duplikat.");
 }
@@ -280,7 +282,7 @@ $popupKonteks = proses_popup_setelah_jeda('Iya, aku masih merasa begitu', [
     ['role' => 'user', 'text' => 'Aku merasa cemas dan terus overthinking'],
     ['role' => 'assistant', 'text' => 'Aku paham.'],
 ]);
-pastikan($popupKonteks !== null && $popupKonteks['slug'] === 'cemas', 'Topik dari percakapan sebelumnya tidak dipakai.');
+pastikan($popupKonteks !== null && $popupKonteks['slug'] === 'pengembangan_diri', 'Konteks masalah emosional sebelumnya tidak memprioritaskan video motivasi.');
 pastikan($_SESSION['tp_chat_popup_next_at'] >= 2, 'Popup berikutnya dijadwalkan pada balasan berturutan.');
 
 $_SESSION = [];
@@ -329,8 +331,39 @@ pastikan(proses_popup('Aku pengen ngebikin video tentang alien dan Mars.', [
 $_SESSION = [];
 $popupKelas = proses_popup('Aku kurang percaya diri saat presentasi di kelas, apalagi di depan teman dan dosen.');
 $popupUmum = proses_popup('Aku juga takut bicara di depan umum.');
-pastikan($popupKelas !== null && $popupKelas['slug'] === 'percaya_diri', 'Topik percaya diri saat presentasi kalah dari kata umum soal kuliah.');
-pastikan($popupUmum !== null && $popupUmum['slug'] === 'percaya_diri', 'Topik percaya diri tidak konsisten saat konteks bergeser ke depan umum.');
+pastikan($popupKelas !== null && $popupKelas['slug'] === 'pengembangan_diri', 'Masalah percaya diri saat presentasi tidak memprioritaskan video motivasi.');
+pastikan($popupUmum !== null && $popupUmum['slug'] === 'pengembangan_diri', 'Rasa takut bicara di depan umum tidak memprioritaskan video motivasi.');
+
+$_SESSION = [];
+$riwayatPemalu = [
+    ['role' => 'user', 'text' => 'Aku sudah selesai bikin proyek web dan besok mau dipresentasikan, tapi aku ga pede ngomong di depan teman-teman dan dosen.'],
+    ['role' => 'assistant', 'text' => 'Kamu sudah berusaha keras menyelesaikan proyeknya.'],
+    ['role' => 'user', 'text' => 'Aku masih belum berani dan jarang ngomong di depan umum.'],
+    ['role' => 'assistant', 'text' => 'Aku paham kalau situasinya terasa menegangkan.'],
+];
+$pesanPemalu = 'Tapi aku tipe yang pemalu juga, jadi susah kalau hanya sekadar kata-kata.';
+$queryPemalu = buat_query_video(teks_konteks_video($pesanPemalu, $riwayatPemalu));
+pastikan(strpos($queryPemalu, 'pemalu') !== false && strpos($queryPemalu, 'ngomong') !== false, 'Konteks public speaking sebelumnya tidak memperjelas pencarian video tentang pemalu.');
+pastikan(!hasil_video_relevan('Anak pemalu saat bertemu ayahnya', $queryPemalu), 'Video tentang anak pemalu bertemu ayah lolos sebagai rekomendasi public speaking.');
+pastikan(hasil_video_relevan('Tips Public Speaking untuk Pemalu agar Lebih Percaya Diri', $queryPemalu), 'Video public speaking untuk orang pemalu yang relevan ditolak.');
+
+$_SESSION = [];
+$riwayatKhawatirMasaDepan = [
+    ['role' => 'user', 'text' => 'Aku takut akan masa depan karena merasa tidak punya skill apa-apa.'],
+    ['role' => 'assistant', 'text' => 'Rasa khawatir itu bisa terasa berat.'],
+    ['role' => 'user', 'text' => 'Saya ingin ikut internship di bagian editorial. Passion saya ngedit video, namun jobdesk-nya juga bikin design poster yang mana saya belum mahir di sana.'],
+    ['role' => 'assistant', 'text' => 'Kamu sedang mempertimbangkan banyak hal untuk magang.'],
+];
+$popupMotivasi = proses_popup('Iya, aku masih bingung soal magang.', $riwayatKhawatirMasaDepan);
+$idVideoMotivasi = array_column(daftar_topik()['pengembangan_diri']['video'], 'id');
+pastikan($popupMotivasi !== null && $popupMotivasi['slug'] === 'pengembangan_diri', 'Konteks takut masa depan kalah dari minat desain yang disebut belakangan.');
+pastikan($popupMotivasi['judul'] === 'Video motivasi untuk menemanimu', 'Popup masalah hidup tidak diberi konteks motivasi.');
+pastikan(count(array_diff(array_column($popupMotivasi['video'], 'id'), $idVideoMotivasi)) === 0, 'Popup motivasi memuat video dari topik hobi yang tidak terkait.');
+
+$_SESSION = [];
+$popupSenangEdit = proses_popup('Aku senang akhirnya mahir mengedit video.', $riwayatKhawatirMasaDepan);
+pastikan($popupSenangEdit !== null && $popupSenangEdit['slug'] === 'editing_video', 'Pesan positif tentang hobi tidak memakai rekomendasi topik yang sesuai.');
+pastikan(!pesan_masalah_hidup('Aku suka film sedih dengan sad ending.'), 'Tema film sedih keliru dianggap sebagai masalah hidup pribadi.');
 
 $_SESSION = [];
 $popupGabungan = proses_popup('Aku suka tema video sad ending.', [
@@ -352,7 +385,7 @@ $_SESSION = [];
 $popupTopikBaru = proses_popup('Aku merasa cemas dan terus overthinking.', [
     ['role' => 'user', 'text' => 'Hobiku mengedit video.'],
 ]);
-pastikan($popupTopikBaru !== null && $popupTopikBaru['slug'] === 'cemas', 'Konteks hobi lama menggantikan topik baru yang berbeda.');
+pastikan($popupTopikBaru !== null && $popupTopikBaru['slug'] === 'pengembangan_diri', 'Masalah emosional baru tidak memprioritaskan video motivasi.');
 
 for ($sesi = 0; $sesi < 20; $sesi++) {
     $_SESSION = [];
