@@ -350,7 +350,7 @@ function daftar_topik() {
         'percaya_diri' => ['judul' => 'Percaya diri dan berbicara di depan umum', 'ikon' => '🎤',
             'sapaan' => 'Tampil atau berbicara di depan orang lain bisa terasa menegangkan. Semoga video ini memberi ide yang relevan untuk membangun rasa percaya dirimu.',
             'video' => $videoPercayaDiri,
-            'kata' => ['percaya diri', 'kepercayaan diri', 'pede', 'minder', 'insecure', 'pemalu', 'malu berbicara', 'presentasi', 'public speaking', 'berbicara di depan umum', 'bicara di depan umum', 'tampil di depan', 'berbicara di kelas', 'bicara di kelas', 'bicara di depan kelas', 'takut dinilai', 'takut bicara', 'grogi presentasi', 'gugup presentasi', 'maju ke depan kelas', 'menjawab pertanyaan di kelas']],
+            'kata' => ['percaya diri', 'kepercayaan diri', 'pede', 'minder', 'insecure', 'pemalu', 'malu berbicara', 'presentasi', 'dipresentasikan', 'public speaking', 'berbicara di depan umum', 'bicara di depan umum', 'ngomong di depan umum', 'berbicara di depan orang banyak', 'tampil di depan', 'berbicara di kelas', 'bicara di kelas', 'bicara di depan kelas', 'ngomong di depan kelas', 'takut dinilai', 'takut bicara', 'takut ngomong', 'grogi presentasi', 'gugup presentasi', 'maju ke depan kelas', 'menjawab pertanyaan di kelas']],
         'editing_video' => ['judul' => 'Belajar mengedit video', 'ikon' => '🎬',
             'sapaan' => 'Kamu lagi cerita soal mengedit video. Mungkin salah satu tutorial ini bisa jadi inspirasi buat editanmu.',
             'video' => $videoEdit,
@@ -784,6 +784,68 @@ function buat_query_video($pesan, $teksSebelumnya = '') {
     return implode(' ', array_slice($kata, 0, 8));
 }
 
+function teks_konteks_video($pesan, $riwayat = []) {
+    $bagian = [(string)$pesan];
+    if (!is_array($riwayat)) return implode(' ', $bagian);
+
+    $sebelumnya = [];
+    foreach (array_reverse(array_slice($riwayat, -10)) as $item) {
+        if (!is_array($item) || ($item['role'] ?? '') !== 'user') continue;
+        $teks = trim((string)($item['text'] ?? ''));
+        if ($teks !== '') $sebelumnya[] = $teks;
+        if (count($sebelumnya) >= 3) break;
+    }
+
+    $topikSaatIni = deteksi_topik($pesan);
+    if (!$topikSaatIni) {
+        if (pesan_lanjutan_topik($pesan) && $sebelumnya) $bagian[] = $sebelumnya[0];
+        return implode(' ', $bagian);
+    }
+
+    $jumlahKonteks = 0;
+    foreach ($sebelumnya as $teks) {
+        if (!array_intersect_key($topikSaatIni, deteksi_topik($teks))) continue;
+        $bagian[] = $teks;
+        if (++$jumlahKonteks >= 3) break;
+    }
+    return implode(' ', $bagian);
+}
+
+function pesan_masalah_hidup($pesan) {
+    $teks = mb_strtolower(trim((string)$pesan));
+    $pola = [
+        '/(?<![\p{L}\p{N}])(?:aku|saya|diriku|hidupku)\s+(?:(?:lagi|sedang|merasa|terus)\s+)?(?:cemas|overthinking|khawatir|panik|sedih|menangis|nangis|kecewa|capek|lelah|burnout|stres|stress|kewalahan|hampa|kosong|mati rasa|tertekan|terpuruk|down|kesepian|sendirian|putus asa|minder|insecure|pemalu|marah)(?![\p{L}\p{N}])/u',
+        '/(?<![\p{L}\p{N}])(?:aku|saya)\s+(?:tipe\s+yang\s+)?(?:tidak percaya diri|kurang percaya diri|nggak pede|gak pede|ga pede|pemalu|minder|insecure)(?![\p{L}\p{N}])/u',
+        '/(?<![\p{L}\p{N}])(?:takut|cemas|khawatir|bingung)\b.{0,80}\b(?:masa depan|skill|kemampuan|keahlian|gagal|kerja|karier|karir|presentasi|bicara|ngomong)(?![\p{L}\p{N}])/u',
+        '/(?<![\p{L}\p{N}])(?:aku|saya)\b.{0,60}\b(?:tidak|nggak|gak|ga|belum)\s+(?:punya|memiliki|menguasai|mahir)\b.{0,40}\b(?:skill|kemampuan|keahlian|masa depan|kerja|karier|karir)(?![\p{L}\p{N}])/u',
+        '/(?<![\p{L}\p{N}])(?:aku|saya)\b.{0,60}\b(?:belum mahir|belum berani|takut|khawatir|cemas)\b.{0,60}\b(?:desain|design|poster|skill|kemampuan|keahlian|masa depan|kerja|karier|karir|presentasi|bicara|ngomong)(?![\p{L}\p{N}])/u',
+        '/(?<![\p{L}\p{N}])(?:aku|saya)\b.{0,220}\b(?:belum mahir|belum berani)(?![\p{L}\p{N}])/u',
+        '/(?<![\p{L}\p{N}])(?:aku|saya)\b.{0,80}\b(?:tidak cukup baik|tidak berguna|nggak berguna|gak berguna|ga berguna|gagal|belum mahir|belum bisa|kehilangan|ditinggalkan|dikhianati|putus asa)(?![\p{L}\p{N}])/u',
+        '/(?<![\p{L}\p{N}])(?:masalah hidup|beban hidup|hidup terasa berat|hidupku terasa berat|tekanan kuliah|tertekan kuliah|masalah keuangan|masalah biaya|butuh motivasi|butuh semangat|kehilangan motivasi|hilang motivasi|takut akan masa depan|takut masa depan|tidak tahu harus apa|nggak tahu harus apa|gak tahu harus apa)(?![\p{L}\p{N}])/u',
+        '/(?<![\p{L}\p{N}])(?:tapi|namun|meski|walau)\b.{0,40}\b(?:takut|cemas|khawatir|panik|sedih|capek|lelah|burnout|stres|stress|kewalahan|hampa|kosong|putus asa|minder|insecure)(?![\p{L}\p{N}])/u',
+    ];
+    foreach ($pola as $regex) {
+        if (preg_match($regex, $teks)) return true;
+    }
+    return false;
+}
+
+function konteks_masalah_hidup($pesan, $riwayat = []) {
+    if (pesan_masalah_hidup($pesan)) return true;
+
+    $teks = mb_strtolower(trim((string)$pesan));
+    if (preg_match('/(?<![\p{L}\p{N}])(?:aku|saya)\s+(?:(?:lagi|sedang|akhirnya)\s+)?(?:senang|bahagia|gembira|lega|bersyukur|bangga|antusias|semangat|optimis)(?![\p{L}\p{N}])/u', $teks)) {
+        return false;
+    }
+    if (!is_array($riwayat) || !pesan_lanjutan_topik($pesan)) return false;
+
+    foreach (array_reverse(array_slice($riwayat, -10)) as $item) {
+        if (!is_array($item) || ($item['role'] ?? '') !== 'user') continue;
+        return pesan_masalah_hidup($item['text'] ?? '');
+    }
+    return false;
+}
+
 function parse_hasil_youtube($html) {
     $video = [];
     $polaVideo = '/"videoRenderer":\{"videoId":"([\w-]{11})".{0,8000}?"title":\{"runs":\[\{"text":"((?:\\\\.|[^"\\\\])*)"/s';
@@ -849,7 +911,11 @@ function skor_relevansi_video($judul, $query) {
         'percaya' => ['percaya', 'confidence', 'self'],
         'diri' => ['diri', 'confidence', 'self'],
         'pede' => ['pede', 'confidence', 'self'],
-        'presentasi' => ['presentasi', 'presentation'],
+        'pemalu' => ['pemalu', 'shy', 'shyness'],
+        'presentasi' => ['presentasi', 'presentasikan', 'presentation'],
+        'ngomong' => ['ngomong', 'speaking', 'speak'],
+        'umum' => ['umum', 'public'],
+        'bicara' => ['bicara', 'speaking', 'speak'],
         'kelas' => ['kelas', 'classroom', 'class'],
         'edit' => ['edit', 'editing', 'editor'],
         'resep' => ['resep', 'recipe'],
@@ -977,6 +1043,13 @@ function query_pencarian_youtube($query) {
         'catur' => 'chess',
         'merajut' => 'knitting',
         'arsitektur' => 'architecture',
+        'pemalu' => 'shy',
+        'pede' => 'confidence',
+        'presentasi' => 'presentation',
+        'dipresentasikan' => 'presentation',
+        'ngomong' => 'speaking',
+        'bicara' => 'speaking',
+        'umum' => 'public',
     ];
     foreach ($sinonimPencarian as $kata => $padanan) {
         $query = preg_replace('/(?<![\p{L}\p{N}])' . preg_quote($kata, '/') . '(?![\p{L}\p{N}])/iu', $padanan, $query);
@@ -1060,6 +1133,7 @@ function query_video_spesifik($query) {
 
 function proses_popup($pesan, $riwayat = []) {
     $topik = deteksi_topik($pesan);
+    $masalahHidup = konteks_masalah_hidup($pesan, $riwayat);
     $topikSebelumnya = [];
     $teksSebelumnya = '';
     if (is_array($riwayat)) {
@@ -1109,9 +1183,9 @@ function proses_popup($pesan, $riwayat = []) {
         }
     }
 
-    $teksKonteksPencarian = pesan_lanjutan_topik($pesan) ? $teksSebelumnya : '';
-    $queryVideo = buat_query_video($pesan, $teksKonteksPencarian);
-    $popupDinamis = cari_video_youtube($queryVideo);
+    if ($masalahHidup) $topik = ['pengembangan_diri' => 2];
+    $queryVideo = $masalahHidup ? '' : buat_query_video(teks_konteks_video($pesan, $riwayat));
+    $popupDinamis = $masalahHidup ? null : cari_video_youtube($queryVideo);
     if ($popupDinamis !== null) return $popupDinamis;
     if (query_video_spesifik($queryVideo)) {
         unset($topik['game'], $topik['film']);
@@ -1170,9 +1244,11 @@ function proses_popup($pesan, $riwayat = []) {
 
         return [
             'slug' => $slug,
-            'judul' => $data['judul'],
+            'judul' => $masalahHidup ? 'Video motivasi untuk menemanimu' : $data['judul'],
             'ikon' => $data['ikon'],
-            'sapaan' => $data['sapaan'],
+            'sapaan' => $masalahHidup
+                ? 'Kamu sedang menghadapi sesuatu yang berat. Semoga video ini memberi sedikit semangat.'
+                : $data['sapaan'],
             'video' => $pilihan,
         ];
     }
