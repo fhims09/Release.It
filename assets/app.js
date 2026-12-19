@@ -665,7 +665,7 @@ if (chat) {
 
     const ketik = tambahIndikatorKetik();
     try {
-      const r = await fetch('chat.php', {
+      const r = await fetch('pesan_ai.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF': csrf },
         body: JSON.stringify({ pesan: teks, riwayat: riwayat.slice(-10) })
@@ -752,7 +752,7 @@ if (chat) {
       if (labelSpan) labelSpan.textContent = defaultLabel;
 
       try {
-        const response = await fetch('chat.php', {
+        const response = await fetch('pesan_ai.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRF': csrf },
           body: JSON.stringify({ reset_popup: true })
